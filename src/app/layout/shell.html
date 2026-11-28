@@ -58,6 +58,8 @@
           <app-icon name="logout" size="w-4.5 h-4.5" />
         </button>
       </div>
+      <button type="button" class="mt-2 w-full text-center text-[11px] font-semibold text-slate-400 hover:text-indigo-600 cursor-pointer"
+        title="Yeni sürümü kontrol et" (click)="checkUpdate()">v{{ versions.version }}</button>
     </div>
   </aside>
 

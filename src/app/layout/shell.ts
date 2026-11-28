@@ -2,6 +2,8 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { filter, map } from 'rxjs';
+import { AppVersionService } from '../core/app-version.service';
+import { ToastService } from '../core/toast.service';
 import { AuthService } from '../core/auth.service';
 import { DataService } from '../core/data.service';
 import { ThemeService } from '../core/theme.service';
@@ -28,6 +30,12 @@ export class Shell {
   data = inject(DataService);
   theme = inject(ThemeService);
   private router = inject(Router);
+  versions = inject(AppVersionService);
+  private toast = inject(ToastService);
+
+  async checkUpdate() {
+    if (!(await this.versions.checkForUpdate(true))) this.toast.success('Panel güncel: v' + this.versions.version);
+  }
   appUrl = environment.appUrl;
 
   mobileOpen = signal(false);

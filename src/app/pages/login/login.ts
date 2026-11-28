@@ -2,6 +2,7 @@ import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { AuthService } from '../../core/auth.service';
+import { AppVersionService } from '../../core/app-version.service';
 import { Icon } from '../../shared/icon';
 
 @Component({
@@ -40,6 +41,11 @@ import { Icon } from '../../shared/icon';
           <h1 class="text-2xl font-black text-slate-900 dark:text-white tracking-tight">Yönetici girişi</h1>
           <p class="text-sm text-slate-500 mt-1 mb-8">Odivon School yönetici hesabınızla giriş yapın.</p>
 
+          @if (versions.justUpdated(); as v) {
+            <div class="mb-4 p-3 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-700 text-xs font-semibold dark:bg-indigo-950/50 dark:border-indigo-900 dark:text-indigo-300">
+              Panel v{{ v }} sürümüne güncellendi. Çerezler ve kayıtlı veriler temizlendi, lütfen tekrar giriş yapın.
+            </div>
+          }
           @if (error()) {
             <div class="mb-4 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold dark:bg-rose-950/50 dark:border-rose-900 dark:text-rose-300">{{ error() }}</div>
           }
@@ -59,6 +65,7 @@ import { Icon } from '../../shared/icon';
 export class Login {
   private auth = inject(AuthService);
   private router = inject(Router);
+  versions = inject(AppVersionService);
   email = '';
   password = '';
   busy = signal(false);

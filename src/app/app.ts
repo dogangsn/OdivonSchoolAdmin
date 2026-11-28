@@ -3,12 +3,14 @@ import { RouterOutlet } from '@angular/router';
 import { ThemeService } from './core/theme.service';
 import { ToastService } from './core/toast.service';
 import { Icon } from './shared/icon';
+import { UpdateModal } from './shared/update-modal';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, Icon],
+  imports: [RouterOutlet, Icon, UpdateModal],
   template: `
     <router-outlet />
+    <app-update-modal />
     <div class="fixed bottom-4 right-4 z-[60] flex flex-col gap-2 w-[min(92vw,380px)]">
       @for (t of toast.toasts(); track t.id) {
         <div class="flex items-start gap-3 p-3.5 rounded-xl shadow-lg border text-sm font-semibold bg-white dark:bg-slate-900"
