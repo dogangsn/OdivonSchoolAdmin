@@ -25,12 +25,12 @@ jobs:
           path: dist/OdivonSchoolAdmin/browser
           retention-days: 3
 
-  # Deploys to the Firebase Hosting site "odivon-school-admin" in the same
-  # project as the main app. Turned on by the repo variable DEPLOY_ENABLED=true
-  # once this repository is allowed in the GitHub OIDC (workload identity) pool.
+  # Every push to master that builds is deployed to the Firebase Hosting site
+  # "odivon-school-admin" (same project as the main app). Auth uses GitHub OIDC;
+  # this repository must be allowed in the workload identity pool (see README).
   deploy:
     needs: build
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master' && vars.DEPLOY_ENABLED == 'true'
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
     permissions:
       contents: read

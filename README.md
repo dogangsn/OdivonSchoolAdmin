@@ -47,10 +47,22 @@ npm run build      # dist/OdivonSchoolAdmin/browser
 3. **Auth alan adı:** Firebase Console → Authentication → Settings → Authorized domains:
    `odivon-school-admin.web.app` (ve özel alan adı kullanacaksanız örn. `admin.school.odivon.com`).
 4. **Özel alan adı (isteğe bağlı):** Hosting → `odivon-school-admin` sitesi → Add custom domain.
-5. **Otomatik deploy (isteğe bağlı):** GitHub OIDC havuzu (`github-actions`) şu an ana repoya
-   izin veriyor. Bu repoyu da ekleyin (provider'ın attribute condition'ına
-   `dogangsn/OdivonSchoolAdmin`, servis hesabına `roles/iam.workloadIdentityUser`), sonra
-   repo ayarlarında **Variables → `DEPLOY_ENABLED` = `true`**. Her `master` push'u otomatik yayınlanır.
+5. **Otomatik deploy:** Her `master` push'u build olduktan sonra otomatik yayınlanır
+   (GitHub OIDC, anahtar dosyası yok). Bir kerelik olarak bu repo OIDC havuzuna eklenmelidir
+   (Google Cloud Shell'de):
+   ```bash
+   # Mevcut koşulu görün
+   gcloud iam workload-identity-pools providers describe github --location=global \
+     --workload-identity-pool=github-actions --project=odivonschool --format="value(attributeCondition)"
+   # Koşul yalnızca ana repoyu içeriyorsa admin reposunu ekleyin
+   gcloud iam workload-identity-pools providers update-oidc github --location=global \
+     --workload-identity-pool=github-actions --project=odivonschool \
+     --attribute-condition="assertion.repository in ['dogangsn/OdivonSchool','dogangsn/OdivonSchoolAdmin']"
+   # Bu reponun deploy servis hesabını kullanmasına izin verin
+   gcloud iam service-accounts add-iam-policy-binding github-deploy@odivonschool.iam.gserviceaccount.com \
+     --project=odivonschool --role=roles/iam.workloadIdentityUser \
+     --member="principalSet://iam.googleapis.com/projects/85105551551/locations/global/workloadIdentityPools/github-actions/attribute.repository/dogangsn/OdivonSchoolAdmin"
+   ```
 
 ## Notlar
 
