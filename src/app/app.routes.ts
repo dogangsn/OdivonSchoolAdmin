@@ -18,6 +18,7 @@ export const routes: Routes = [
       { path: 'siniflar/:id', title: 'Sınıf', loadComponent: () => import('./pages/class-detail/class-detail').then((m) => m.ClassDetail) },
       { path: 'icerik', title: 'İçerik Performansı', loadComponent: () => import('./pages/content/content').then((m) => m.Content) },
       { path: 'buyume', title: 'Büyüme Analizi', loadComponent: () => import('./pages/growth/growth').then((m) => m.Growth) },
+      { path: 'lisanslar', title: 'Okul Lisansları', loadComponent: () => import('./pages/licenses/licenses').then((m) => m.Licenses) },
       { path: 'okullar', title: 'Okullar ve Sınıflar', loadComponent: () => import('./pages/schools/schools').then((m) => m.Schools) },
       { path: 'soru-havuzu', title: 'Soru Havuzu', loadComponent: () => import('./pages/pool/pool').then((m) => m.Pool) },
       { path: 'onay', title: 'Soru Onayı', loadComponent: () => import('./pages/review/review').then((m) => m.Review) },

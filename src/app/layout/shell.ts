@@ -67,6 +67,7 @@ export class Shell {
       items: [
         { path: '/kullanicilar', label: 'Kullanıcılar', icon: 'users' },
         { path: '/okullar', label: 'Okullar ve Sınıflar', icon: 'school', badge: () => this.unverifiedTeachers() },
+        { path: '/lisanslar', label: 'Okul Lisansları', icon: 'school' },
         { path: '/abonelikler', label: 'Abonelikler', icon: 'card' },
         { path: '/odemeler', label: 'Ödemeler', icon: 'receipt' },
       ],

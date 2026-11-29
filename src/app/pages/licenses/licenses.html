@@ -1,0 +1,115 @@
+<app-page-header title="Okul Lisansları" subtitle="Başvuruları onaylayın, koltuk ve süre tanımlayın, kurum faturasını kaydedin">
+  <button class="btn-ghost" (click)="load()" [disabled]="loading()">
+    <app-icon name="refresh" size="w-4 h-4" [class.animate-spin]="loading()" /> Yenile
+  </button>
+</app-page-header>
+
+<div class="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-5">
+  <app-kpi label="Bekleyen başvuru" [value]="'' + pending()" icon="history" tone="amber" hint="Onay bekliyor" />
+  <app-kpi label="Aktif okul" [value]="'' + activeCount()" icon="school" tone="emerald" hint="Süresi dolmamış" />
+  <app-kpi label="Satılan koltuk" [value]="'' + seatsSold()" icon="users" tone="indigo" hint="Aktif lisanslarda" />
+  <app-kpi label="Yıllık gelir (KDV hariç)" [value]="(arr() | number: '1.0-0') + ' ₺'" icon="money" tone="purple" hint="Koltuk × öğrenci başı fiyat" />
+</div>
+
+<div class="grid grid-cols-1 xl:grid-cols-5 gap-5 mt-5">
+  <div class="card overflow-hidden xl:col-span-3">
+    <div class="p-4 flex items-center gap-3 border-b border-slate-100 dark:border-slate-800">
+      <div class="seg">
+        <button [class.on]="filter() === 'all'" (click)="filter.set('all')">Tümü</button>
+        <button [class.on]="filter() === 'pending'" (click)="filter.set('pending')">Bekleyen</button>
+        <button [class.on]="filter() === 'active'" (click)="filter.set('active')">Aktif</button>
+        <button [class.on]="filter() === 'rejected'" (click)="filter.set('rejected')">Reddedilen</button>
+      </div>
+    </div>
+    @if (!shown().length) {
+      <app-empty icon="school" title="Okul yok" text="Okul yöneticileri başvuruyu ana uygulamada /okul sayfasından yapar." />
+    } @else {
+      <div class="divide-y divide-slate-100 dark:divide-slate-800">
+        @for (r of shown(); track r.id) {
+          <button class="w-full text-left p-4 flex items-center gap-4 hover:bg-slate-50 dark:hover:bg-white/[0.03]" [class.bg-indigo-50]="selectedId() === r.id" (click)="open(r)">
+            <div class="min-w-0 flex-1">
+              <div class="font-bold text-slate-900 dark:text-white truncate">{{ r.name }}</div>
+              <div class="text-xs text-slate-500">{{ r.city }}{{ r.district ? ' / ' + r.district : '' }} · {{ r.contactName }} · {{ r.contactPhone }}</div>
+            </div>
+            <div class="text-right text-xs text-slate-500 shrink-0">
+              <div><b class="text-slate-800 dark:text-slate-200">{{ r.used ?? '…' }}</b> / {{ r.seats || r.studentCount }}</div>
+              <div>{{ r.expiresAt ? (r.expiresAt | date: 'd.MM.y') : (r.createdAt | date: 'd.MM.y') }}</div>
+            </div>
+            <app-badge [tone]="tone(r)">{{ label(r) }}</app-badge>
+          </button>
+        }
+      </div>
+    }
+  </div>
+
+  <div class="xl:col-span-2 flex flex-col gap-5">
+    @if (selected(); as r) {
+      <div class="card p-6">
+        <div class="card-title">{{ r.name }}</div>
+        <div class="card-sub mb-4">Tahmini {{ r.studentCount }} öğrenci · başvuru {{ r.createdAt | date: 'd MMM y' }}</div>
+        <dl class="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1 text-sm mb-5">
+          <dt class="text-slate-500">Fatura unvanı</dt><dd>{{ r.billing.title || '—' }}</dd>
+          <dt class="text-slate-500">V.D. / VKN</dt><dd>{{ r.billing.taxOffice || '—' }} / {{ r.billing.taxNo || '—' }}</dd>
+          <dt class="text-slate-500">Adres</dt><dd>{{ r.billing.address || '—' }}</dd>
+          <dt class="text-slate-500">E-posta</dt><dd>{{ r.billing.email || '—' }}</dd>
+          <dt class="text-slate-500">Yönetici UID</dt><dd class="font-mono text-xs">{{ r.adminUids.join(', ') }}</dd>
+        </dl>
+        <div class="grid grid-cols-2 gap-3">
+          <label class="text-xs font-bold text-slate-600 dark:text-slate-300">Durum
+            <select class="input mt-1" [(ngModel)]="status">
+              <option value="pending">Bekliyor</option>
+              <option value="active">Aktif</option>
+              <option value="rejected">Reddedildi</option>
+              <option value="expired">Sona erdi</option>
+            </select>
+          </label>
+          <label class="text-xs font-bold text-slate-600 dark:text-slate-300">Koltuk (öğrenci)
+            <input class="input mt-1" type="number" min="0" [(ngModel)]="seats" />
+          </label>
+          <label class="text-xs font-bold text-slate-600 dark:text-slate-300">Bitiş tarihi
+            <input class="input mt-1" type="date" [(ngModel)]="expires" />
+          </label>
+          <label class="text-xs font-bold text-slate-600 dark:text-slate-300">Öğrenci başı yıllık (₺, KDV hariç)
+            <input class="input mt-1" type="number" min="0" [(ngModel)]="unitPrice" />
+          </label>
+        </div>
+        <div class="flex flex-wrap gap-2 mt-3">
+          <button class="btn-ghost btn-sm" (click)="extend(30)">+30 gün</button>
+          <button class="btn-ghost btn-sm" (click)="extend(365)">+1 yıl</button>
+        </div>
+        <button class="btn-primary w-full mt-4" [disabled]="busy()" (click)="saveLicense()">Lisansı kaydet</button>
+        <p class="text-xs text-slate-500 mt-2">Koltuk sınırı okul panelinde uygulanır. Kullanılan: {{ r.used ?? '…' }}.</p>
+      </div>
+
+      <div class="card p-6">
+        <div class="card-title">Kurum faturaları</div>
+        <div class="card-sub mb-4">e-Arşiv/e-Fatura kestikten sonra buraya kaydedin; okul yöneticisi görür.</div>
+        @for (i of invoices(); track i.id) {
+          <div class="flex items-center justify-between gap-2 py-2 border-b border-slate-100 dark:border-slate-800 text-sm">
+            <span><b>{{ i.number }}</b> · {{ i.issuedAt | date: 'd.MM.y' }} · {{ i.total | number: '1.2-2' }} ₺</span>
+            <select class="input !w-28 !py-1" [ngModel]="i.status" (ngModelChange)="setInvoiceStatus(i, $event)">
+              <option value="draft">Taslak</option>
+              <option value="issued">Kesildi</option>
+              <option value="paid">Ödendi</option>
+            </select>
+          </div>
+        }
+        <div class="grid grid-cols-2 gap-3 mt-4">
+          <label class="text-xs font-bold text-slate-600 dark:text-slate-300">Fatura no <input class="input mt-1" [(ngModel)]="inv.number" /></label>
+          <label class="text-xs font-bold text-slate-600 dark:text-slate-300">Tarih <input class="input mt-1" type="date" [(ngModel)]="inv.issued" /></label>
+          <label class="text-xs font-bold text-slate-600 dark:text-slate-300">Öğrenci <input class="input mt-1" type="number" [(ngModel)]="inv.seats" /></label>
+          <label class="text-xs font-bold text-slate-600 dark:text-slate-300">Birim fiyat ₺ <input class="input mt-1" type="number" [(ngModel)]="inv.unitPrice" /></label>
+          <label class="text-xs font-bold text-slate-600 dark:text-slate-300">KDV % <input class="input mt-1" type="number" [(ngModel)]="inv.vatRate" /></label>
+          <label class="text-xs font-bold text-slate-600 dark:text-slate-300">Durum
+            <select class="input mt-1" [(ngModel)]="inv.status"><option value="draft">Taslak</option><option value="issued">Kesildi</option><option value="paid">Ödendi</option></select>
+          </label>
+          <label class="col-span-2 text-xs font-bold text-slate-600 dark:text-slate-300">PDF bağlantısı (isteğe bağlı) <input class="input mt-1" [(ngModel)]="inv.pdfUrl" placeholder="https://…" /></label>
+        </div>
+        <p class="text-sm mt-3">Toplam (KDV dahil): <b>{{ invTotal().total | number: '1.2-2' }} ₺</b></p>
+        <button class="btn-primary w-full mt-3" [disabled]="busy()" (click)="addInvoice()">Faturayı kaydet</button>
+      </div>
+    } @else {
+      <div class="card"><app-empty icon="school" title="Bir okul seçin" text="Lisans ve fatura ayrıntıları burada açılır." /></div>
+    }
+  </div>
+</div>
