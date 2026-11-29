@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { filter, map } from 'rxjs';
@@ -24,6 +24,7 @@ interface NavItem {
   selector: 'app-shell',
   imports: [RouterOutlet, RouterLink, RouterLinkActive, Icon, Avatar],
   templateUrl: './shell.html',
+  host: { '(document:keydown)': 'onKey($event)' },
 })
 export class Shell {
   auth = inject(AuthService);
@@ -42,7 +43,7 @@ export class Shell {
   search = signal('');
   searchOpen = signal(false);
 
-  private url = toSignal(
+  url = toSignal(
     this.router.events.pipe(
       filter((e) => e instanceof NavigationEnd),
       map((e) => (e as NavigationEnd).urlAfterRedirects)
@@ -90,6 +91,23 @@ export class Shell {
     for (const g of this.groups) for (const i of g.items) if (i.exact ? u === i.path : u.startsWith(i.path) && i.path !== '/') return i.label;
     return u === '/' ? 'Genel Bakış' : 'Yönetim';
   });
+
+  pageGroup = computed(() => {
+    const u = this.url().split('?')[0];
+    if (u.startsWith('/siniflar') || u.startsWith('/okullar')) return 'Müşteriler';
+    for (const g of this.groups) for (const i of g.items) if (i.exact ? u === i.path : u.startsWith(i.path) && i.path !== '/') return g.title;
+    return 'Genel';
+  });
+
+  private searchBox = viewChild<ElementRef<HTMLInputElement>>('searchBox');
+  shortcut = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘K' : 'Ctrl K';
+
+  onKey(e: KeyboardEvent) {
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+      e.preventDefault();
+      this.searchBox()?.nativeElement.focus();
+    }
+  }
 
   results = computed<AppUser[]>(() => {
     const q = this.search().trim().toLocaleLowerCase('tr');

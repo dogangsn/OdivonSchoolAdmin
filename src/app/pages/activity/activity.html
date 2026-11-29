@@ -15,7 +15,7 @@
   </div>
 }
 
-<div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
+<div class="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-5">
   <app-kpi label="Aktif öğrenen" [value]="activeLearners()" icon="users" tone="indigo" [hint]="'Bugün ' + dau() + ' · 7 günde ' + wau()" />
   <app-kpi label="Çözülen soru" [value]="questions().toLocaleString('tr-TR')" icon="doc" tone="sky" [hint]="attempts().length + ' test · ortalama başarı %' + avgSuccess()" />
   <app-kpi label="Oynanan oyun" [value]="games().length" icon="game" tone="amber" [hint]="assignmentsDone() + ' tanesi öğretmen ödevi'" />

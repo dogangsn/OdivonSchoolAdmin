@@ -6,19 +6,22 @@
 </app-page-header>
 
 <div class="card p-4 mb-5">
-  <div class="flex flex-col xl:flex-row gap-3">
+  <div class="flex flex-col gap-3">
+    <div class="flex gap-2">
     <div class="relative flex-1">
       <app-icon name="search" size="w-4 h-4" class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
       <input class="input !pl-10" placeholder="Ara: isim, e-posta, okul, kullanıcı adı, UID" [value]="q()" (input)="set(q, $any($event.target).value)" />
     </div>
-    <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
-      <select class="input !py-2" [value]="role()" (change)="set(role, $any($event.target).value)">
+    <button class="btn-ghost" (click)="clear()">Temizle</button>
+    </div>
+    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
+      <select class="input" [value]="role()" (change)="set(role, $any($event.target).value)">
         <option value="all">Tüm roller</option>
         <option value="student">Öğrenci</option>
         <option value="teacher">Öğretmen</option>
         <option value="admin">Yönetici</option>
       </select>
-      <select class="input !py-2" [value]="status()" (change)="set(status, $any($event.target).value)">
+      <select class="input" [value]="status()" (change)="set(status, $any($event.target).value)">
         <option value="all">Tüm durumlar</option>
         <option value="active">Aktif</option>
         <option value="trial">Deneme</option>
@@ -26,20 +29,20 @@
         <option value="none">Abonelik yok</option>
         <option value="suspended">Askıda</option>
       </select>
-      <select class="input !py-2" [value]="plan()" (change)="set(plan, $any($event.target).value)">
+      <select class="input" [value]="plan()" (change)="set(plan, $any($event.target).value)">
         <option value="all">Tüm planlar</option>
         <option value="free">Ücretsiz</option>
         <option value="pro">Pro</option>
         <option value="vip">VIP</option>
       </select>
-      <select class="input !py-2" [value]="level()" (change)="set(level, $any($event.target).value)">
+      <select class="input" [value]="level()" (change)="set(level, $any($event.target).value)">
         <option value="all">Tüm kademeler</option>
         <option value="ilkokul">İlkokul</option>
         <option value="ortaokul">Ortaokul</option>
         <option value="lise">Lise</option>
         <option value="kpss">KPSS</option>
       </select>
-      <select class="input !py-2" [value]="activity()" (change)="set(activity, $any($event.target).value)">
+      <select class="input" [value]="activity()" (change)="set(activity, $any($event.target).value)">
         <option value="all">Her aktivite</option>
         <option value="1">Bugün aktif</option>
         <option value="7">7 günde aktif</option>
@@ -47,7 +50,6 @@
         <option value="never">Hiç görülmedi</option>
       </select>
     </div>
-    <button class="btn-ghost" (click)="clear()">Temizle</button>
   </div>
 </div>
 

@@ -14,25 +14,27 @@
 }
 
 <!-- KPI row -->
-<div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
+<div class="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-5">
   <app-kpi label="Toplam kullanıcı" [value]="m().total" icon="users" tone="indigo" [delta]="newDelta()" [hint]="'Son 30 günde ' + m().newLast30 + ' yeni kayıt'" />
   <app-kpi label="Aktif kullanıcı (7g)" [value]="m().active7" icon="pulse" tone="emerald" [hint]="'Bugün ' + m().activeToday + ' · 30 günde ' + m().active30" />
   <app-kpi label="Aylık gelir (MRR)" [value]="tl(m().mrr)" icon="money" tone="purple" [hint]="m().paying + ' ödeme yapan abone'" />
   <app-kpi label="Son 30 gün tahsilat" [value]="tl(revenue30())" icon="receipt" tone="sky" [delta]="revenueDelta()" [hint]="'Dönüşüm oranı %' + m().conversion" />
 </div>
 
-<div class="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-6 gap-3 mt-5">
+<div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3 mt-5">
   @for (s of [
-    { l: 'Öğrenci', v: m().students, c: 'text-sky-600' },
-    { l: 'Öğretmen', v: m().teachers, c: 'text-emerald-600' },
-    { l: 'Denemede', v: m().trials, c: 'text-amber-600' },
-    { l: 'Süresi doldu', v: m().expired, c: 'text-rose-600' },
-    { l: 'Askıda', v: m().suspended, c: 'text-slate-600' },
-    { l: 'Yeni (7g)', v: m().newLast7, c: 'text-indigo-600' }
+    { l: 'Öğrenci', v: m().students, d: 'bg-sky-500' },
+    { l: 'Öğretmen', v: m().teachers, d: 'bg-emerald-500' },
+    { l: 'Denemede', v: m().trials, d: 'bg-amber-500' },
+    { l: 'Süresi doldu', v: m().expired, d: 'bg-rose-500' },
+    { l: 'Askıda', v: m().suspended, d: 'bg-slate-400' },
+    { l: 'Yeni (7g)', v: m().newLast7, d: 'bg-indigo-500' }
   ]; track s.l) {
-    <div class="card px-4 py-3">
-      <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">{{ s.l }}</div>
-      <div class="text-xl font-black mt-0.5 dark:!text-white" [class]="s.c">{{ s.v }}</div>
+    <div class="card card-hover px-4 py-3.5">
+      <div class="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+        <span class="w-2 h-2 rounded-full" [class]="s.d"></span>{{ s.l }}
+      </div>
+      <div class="text-2xl font-extrabold mt-1.5 text-slate-900 dark:text-white tracking-tight tabular-nums">{{ s.v }}</div>
     </div>
   }
 </div>

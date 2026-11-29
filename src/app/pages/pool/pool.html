@@ -8,7 +8,7 @@
   </button>
 </app-page-header>
 
-<div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
+<div class="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-5">
   <app-kpi label="Onaylı soru" [value]="totals()?.approved ?? '…'" icon="check" tone="emerald" hint="Testlerde kullanılan" />
   <app-kpi label="Onay bekleyen" [value]="totals()?.draft ?? '…'" icon="clock" tone="amber" [hint]="(totals()?.teacherDrafts ?? 0) + ' tanesi öğretmen önerisi'" />
   <app-kpi label="Hazır konu" [value]="data.poolStatsCache() ? readyCount() + ' / ' + data.categories.data().length : '—'" icon="book" tone="indigo" [hint]="'En az ' + target + ' onaylı sorusu olan'" />

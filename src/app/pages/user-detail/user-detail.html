@@ -10,12 +10,12 @@
 } @else if (user(); as u) {
   <!-- Profile header -->
   <div class="card overflow-hidden mb-5">
-    <div class="h-24 bg-gradient-to-r from-indigo-500 via-purple-500 to-fuchsia-500"></div>
+    <div class="relative h-28 bg-sidebar overflow-hidden"><div class="absolute inset-0 bg-[radial-gradient(420px_200px_at_15%_0%,rgba(99,102,241,0.55),transparent_70%),radial-gradient(380px_220px_at_90%_120%,rgba(217,70,239,0.45),transparent_70%)]"></div><div class="absolute inset-0 opacity-[0.08] [background-image:linear-gradient(rgba(255,255,255,0.6)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.6)_1px,transparent_1px)] [background-size:28px_28px]"></div></div>
     <div class="px-6 pb-6 pt-4 flex flex-col md:flex-row md:items-center gap-5">
-      <div class="-mt-14 md:-mt-12 ring-4 ring-white dark:ring-slate-900 rounded-full w-fit self-start"><app-avatar [name]="u.displayName || u.email" [size]="84" /></div>
+      <div class="relative z-10 -mt-14 md:-mt-12 ring-4 ring-white dark:ring-slate-900 rounded-full w-fit self-start"><app-avatar [name]="u.displayName || u.email" [size]="84" /></div>
       <div class="flex-1 min-w-0">
         <div class="flex flex-wrap items-center gap-2">
-          <h1 class="text-2xl font-black text-slate-900 dark:text-white tracking-tight">{{ u.displayName || 'İsimsiz' }}</h1>
+          <h1 class="text-2xl font-extrabold text-slate-900 dark:text-white tracking-[-0.02em]">{{ u.displayName || 'İsimsiz' }}</h1>
           <app-badge tone="indigo">{{ roleLabel(u.role) }}</app-badge>
           <app-badge [tone]="statusTone()">{{ u.suspended ? 'Askıda' : statusLabels[status()] }}</app-badge>
           @if (u.role === 'teacher') {

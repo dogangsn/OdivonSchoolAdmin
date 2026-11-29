@@ -11,7 +11,7 @@
   </div>
 </app-page-header>
 
-<div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
+<div class="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-5">
   <app-kpi label="Yeni kayıt" [value]="funnel()[0].n" icon="users" tone="indigo" [hint]="range() ? 'Son ' + range() + ' gün' : 'Tüm zamanlar'" />
   <app-kpi label="Etkinleşme" [value]="'%' + funnel()[2].pct" icon="pulse" tone="sky" hint="Kayıttan sonra test ya da oyun yapan" />
   <app-kpi label="Ödemeye dönüşüm" [value]="'%' + funnel()[4].pct" icon="money" tone="emerald" [hint]="daysToPay() === null ? 'Henüz abonelik yok' : 'Kayıttan aboneliğe ortanca ' + daysToPay() + ' gün'" />

@@ -5,7 +5,7 @@
   <button class="btn-primary" (click)="exportCsv()"><app-icon name="download" size="w-4 h-4" /> CSV indir</button>
 </app-page-header>
 
-<div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
+<div class="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-5">
   <app-kpi label="Okul" [value]="namedSchools()" icon="school" tone="indigo" hint="Öğretmen profillerindeki okul adına göre" />
   <app-kpi label="Öğretmen" [value]="teachers().length" icon="users" tone="emerald" [hint]="pending() + ' onay bekliyor'" />
   <app-kpi label="Sınıf" [value]="classes().length" icon="book" tone="sky" hint="Arşivlenmemiş sınıflar" />

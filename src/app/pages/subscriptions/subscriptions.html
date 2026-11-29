@@ -4,7 +4,7 @@
   </button>
 </app-page-header>
 
-<div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
+<div class="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-5">
   <app-kpi label="MRR" [value]="tl(m().mrr)" icon="money" tone="purple" [hint]="'Yıllık (ARR) ' + tl(arr())" />
   <app-kpi label="Ödeyen abone" [value]="m().paying" icon="card" tone="emerald" [hint]="'Abone başına ' + tl(arpu()) + ' / ay'" />
   <app-kpi label="Denemede" [value]="m().trials" icon="clock" tone="amber" [hint]="m().trialsEndingSoon.length + ' tanesi 3 gün içinde bitiyor'" />

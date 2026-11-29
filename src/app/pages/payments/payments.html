@@ -12,7 +12,7 @@
   <div class="mb-5 p-4 rounded-2xl border border-rose-200 bg-rose-50 text-rose-700 text-sm font-semibold dark:bg-rose-950/40 dark:border-rose-900 dark:text-rose-300">{{ data.payments.error() }}</div>
 }
 
-<div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
+<div class="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-5">
   <app-kpi label="Toplam tahsilat" [value]="tl(total())" icon="money" tone="purple" [hint]="success().length + ' başarılı ödeme'" />
   <app-kpi label="Bu ay" [value]="tl(month())" icon="receipt" tone="indigo" hint="Ayın başından bugüne" />
   <app-kpi label="Başarı oranı" [value]="'%' + successRate()" icon="check" tone="emerald" hint="Sonuçlanan siparişlerde" />

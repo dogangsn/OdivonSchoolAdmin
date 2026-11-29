@@ -9,7 +9,7 @@
   <button class="btn-primary" (click)="exportCsv()"><app-icon name="download" size="w-4 h-4" /> CSV</button>
 </app-page-header>
 
-<div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
+<div class="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-5">
   <app-kpi label="Cevaplanan soru" [value]="answered().toLocaleString('tr-TR')" icon="doc" tone="sky" [hint]="attempts().length + ' test · ' + topics().length + ' konu'" />
   <app-kpi label="Ortalama başarı" [value]="'%' + rate()" icon="check" tone="emerald" hint="Doğru / cevaplanan" />
   <app-kpi label="Soru başına süre" [value]="avgSec() + ' sn'" icon="clock" tone="amber" hint="Ortalama cevaplama süresi" />
