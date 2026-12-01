@@ -254,6 +254,17 @@
         }
       </div>
 
+      <div class="card p-6 border-rose-200 dark:border-rose-500/25">
+        <div class="card-title text-rose-600 dark:text-rose-400">Tehlikeli bölge</div>
+        <p class="card-sub mb-4">Profil ve kullanıcının test, oyun ve deneme sonuçları kalıcı olarak silinir. Bu işlem geri alınamaz.</p>
+        <button class="btn-danger w-full" [disabled]="busy() || isSelf()" (click)="openDelete()">
+          <app-icon name="trash" size="w-4 h-4" /> Kullanıcıyı kalıcı olarak sil
+        </button>
+        @if (isSelf()) {
+          <p class="mt-2 text-[11px] text-slate-400">Kendi hesabınızı silemezsiniz.</p>
+        }
+      </div>
+
       @if (classes().length || u.role === 'teacher') {
         <div class="card p-6">
           <div class="card-title">{{ u.role === 'teacher' ? 'Açtığı sınıflar' : 'Sınıfları' }}</div>
@@ -284,6 +295,38 @@
         </div>
         <textarea class="input min-h-28" maxlength="4000" [ngModel]="noteDraft()" (ngModelChange)="noteDraft.set($event)" placeholder="Görüşme, fatura, özel durum…"></textarea>
         <button class="btn-primary w-full mt-3" [disabled]="busy()" (click)="saveNote()">Notu kaydet</button>
+      </div>
+    </div>
+  </div>
+}
+
+@if (deleteOpen() && user(); as u) {
+  <div class="fixed inset-0 z-[90] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm"
+    role="dialog" aria-modal="true" aria-labelledby="del-title" (click)="closeDelete()" (keydown.escape)="closeDelete()">
+    <div class="card w-full max-w-md p-6" (click)="$event.stopPropagation()">
+      <div class="flex items-start gap-3">
+        <div class="shrink-0 w-11 h-11 rounded-2xl grid place-items-center bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-300">
+          <app-icon name="warning" size="w-5 h-5" />
+        </div>
+        <div class="min-w-0">
+          <h2 id="del-title" class="text-lg font-extrabold text-slate-900 dark:text-white">Kullanıcı kalıcı olarak silinsin mi?</h2>
+          <p class="mt-1 text-sm text-slate-500 dark:text-slate-400 break-words">{{ u.displayName || '—' }} · {{ u.email || u.uid }}</p>
+        </div>
+      </div>
+      <ul class="mt-4 space-y-1.5 text-[13px] text-slate-600 dark:text-slate-300 list-disc pl-5">
+        <li>Kullanıcı profili ve yönetici notu silinir.</li>
+        <li>Test denemeleri, oyun sonuçları, deneme sınavı sonuçları ve okul koltuğu silinir.</li>
+        <li>Ödeme kayıtları muhasebe için saklanır.</li>
+        <li class="font-semibold text-rose-600 dark:text-rose-400">Bu işlem geri alınamaz.</li>
+      </ul>
+      <label class="label mt-5" for="del-confirm">Onaylamak için <span class="font-mono normal-case">{{ deleteKey() }}</span> yazın</label>
+      <input id="del-confirm" class="input" autocomplete="off" [ngModel]="deleteConfirm()" (ngModelChange)="deleteConfirm.set($event)"
+        [disabled]="deleting()" (keydown.enter)="deletePermanently()" />
+      <div class="mt-5 flex gap-2 justify-end flex-wrap">
+        <button type="button" class="btn-ghost" [disabled]="deleting()" (click)="closeDelete()">Vazgeç</button>
+        <button type="button" class="btn-danger" [disabled]="!deleteReady() || deleting()" (click)="deletePermanently()">
+          {{ deleting() ? 'Siliniyor…' : 'Kalıcı olarak sil' }}
+        </button>
       </div>
     </div>
   </div>

@@ -110,18 +110,23 @@ export class Login {
     try {
       const state = await this.auth.signIn(this.email.trim(), this.password);
       if (state === 'admin') {
-        this.router.navigate(['/']);
+        // Navigation can be refused (e.g. a guard sees a stale state); fall back to a full load.
+        const ok = await this.router.navigateByUrl('/', { replaceUrl: true }).catch(() => false);
+        if (!ok) location.assign('/');
       } else {
         await this.auth.signOut();
         this.error.set('Bu hesabın yönetici yetkisi yok.');
       }
     } catch (e: any) {
+      await this.auth.signOut().catch(() => {});
       const code = e?.code ?? '';
       this.error.set(
         code.includes('invalid-credential') || code.includes('wrong-password') || code.includes('user-not-found')
           ? 'E-posta veya şifre hatalı.'
           : code.includes('too-many-requests')
             ? 'Çok fazla deneme yapıldı, biraz sonra tekrar deneyin.'
+            : code.includes('permission-denied') || code.includes('unavailable')
+              ? 'Hesap bilgileri okunamadı, lütfen tekrar deneyin.'
             : code.includes('unauthorized-domain')
               ? 'Bu alan adı Firebase Authentication > Settings > Authorized domains listesine eklenmeli.'
               : 'Giriş yapılamadı: ' + (e?.message ?? '')

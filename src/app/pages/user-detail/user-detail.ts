@@ -1,6 +1,6 @@
 import { Component, computed, effect, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { Auth } from '@angular/fire/auth';
 import { AdminNote, DataService, UserPatch } from '../../core/data.service';
 import { ToastService } from '../../core/toast.service';
@@ -46,6 +46,7 @@ export class UserDetail {
   data = inject(DataService);
   private toast = inject(ToastService);
   private auth = inject(Auth);
+  private router = inject(Router);
 
   readonly plans = PLANS;
   readonly statusLabels = STATUS_LABELS;
@@ -301,6 +302,40 @@ export class UserDetail {
     this.run({ suspended: true, suspendedReason: reason || null }, 'suspend', reason ? `Hesap askıya alındı: ${reason}` : 'Hesap askıya alındı');
   }
 
+  // ---- Kalıcı silme ----
+  deleteOpen = signal(false);
+  deleteConfirm = signal('');
+  deleting = signal(false);
+  /** The admin must type the account's e-mail (or uid when it has none) to enable the button. */
+  deleteKey = computed(() => this.user()?.email || this.uid());
+  deleteReady = computed(() => this.deleteConfirm().trim().toLowerCase() === this.deleteKey().toLowerCase());
+
+  openDelete() {
+    if (this.isSelf()) return;
+    this.deleteConfirm.set('');
+    this.deleteOpen.set(true);
+  }
+
+  closeDelete() {
+    if (!this.deleting()) this.deleteOpen.set(false);
+  }
+
+  async deletePermanently() {
+    const u = this.user();
+    if (!u || this.isSelf() || !this.deleteReady()) return;
+    this.deleting.set(true);
+    try {
+      await this.data.deleteUserPermanently(u);
+      this.toast.success(`${u.displayName || u.email} kalıcı olarak silindi.`);
+      this.deleteOpen.set(false);
+      this.router.navigate(['/kullanicilar']);
+    } catch (e: any) {
+      this.toast.error('Silinemedi: ' + (e?.message ?? ''));
+    } finally {
+      this.deleting.set(false);
+    }
+  }
+
   unsuspend() {
     this.run({ suspended: null, suspendedReason: null }, 'unsuspend', 'Askı kaldırıldı');
   }
@@ -330,7 +365,7 @@ export class UserDetail {
     return r >= 70 ? 'text-emerald-600' : r >= 50 ? 'text-amber-600' : 'text-rose-600';
   }
   eventIcon(type: SubscriptionEvent['type']) {
-    return ({ plan: '💳', trial: '⏳', extend: '➕', cancel: '⛔', suspend: '⏸️', unsuspend: '▶️', role: '🛡️', verify: '✅' } as const)[type] ?? '•';
+    return ({ plan: '💳', trial: '⏳', extend: '➕', cancel: '⛔', suspend: '⏸️', unsuspend: '▶️', role: '🛡️', verify: '✅', delete: '🗑️' } as const)[type] ?? '•';
   }
   copy(text: string) {
     navigator.clipboard?.writeText(text).then(() => this.toast.success('Kopyalandı'));

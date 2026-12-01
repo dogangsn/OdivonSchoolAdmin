@@ -15,6 +15,7 @@ const TYPE_LABELS: Record<SubscriptionEvent['type'], string> = {
   unsuspend: 'Askı kaldırma',
   role: 'Rol',
   verify: 'Öğretmen onayı',
+  delete: 'Kalıcı silme',
 };
 
 @Component({
@@ -87,7 +88,7 @@ export class Audit {
   }
 
   tone(t: SubscriptionEvent['type']) {
-    return ({ plan: 'emerald', trial: 'amber', extend: 'indigo', cancel: 'rose', suspend: 'rose', unsuspend: 'emerald', role: 'purple', verify: 'sky' } as const)[t] ?? 'slate';
+    return ({ plan: 'emerald', trial: 'amber', extend: 'indigo', cancel: 'rose', suspend: 'rose', unsuspend: 'emerald', role: 'purple', verify: 'sky', delete: 'rose' } as const)[t] ?? 'slate';
   }
 
   exportCsv() {

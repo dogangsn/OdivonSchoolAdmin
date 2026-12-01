@@ -216,6 +216,53 @@ export class DataService {
     this.events.data.update((l) => [{ ...ev, id: evRef.id } as SubscriptionEvent, ...l]);
   }
 
+  /**
+   * Kalıcı silme: users/{uid} profili ve yöneticinin silebildiği tüm kişisel
+   * kayıtlar (test denemeleri, oyun sonuçları, deneme sınavı sonuçları, okul
+   * koltuğu, yönetici notu) geri alınamaz şekilde silinir. Ödemeler muhasebe
+   * kaydı olduğu için tutulur; silme işlemi subscriptionEvents'e yazılır.
+   * Firebase Authentication hesabı istemciden silinemez (Admin SDK gerekir).
+   */
+  async deleteUserPermanently(user: Pick<AppUser, 'uid' | 'email' | 'displayName'>): Promise<{ docs: number }> {
+    const uid = user.uid;
+    const refs = [doc(this.fs, `adminNotes/${uid}`), doc(this.fs, `schoolSeats/${uid}`)];
+    const byField = async (col: string, field: string) =>
+      (await getDocs(query(collection(this.fs, col), where(field, '==', uid)))).docs.map((d) => d.ref);
+    const [attempts, games, mocks] = await Promise.all([
+      byField('testAttempts', 'userId'),
+      byField('gameResults', 'userId'),
+      byField('mockResults', 'uid'),
+    ]);
+    refs.push(...attempts, ...games, ...mocks);
+
+    // Related records first, profile last: if something fails midway the user is still listed and can be retried.
+    for (let i = 0; i < refs.length; i += 450) {
+      const batch = writeBatch(this.fs);
+      for (const r of refs.slice(i, i + 450)) batch.delete(r);
+      await batch.commit();
+    }
+    const ev = {
+      uid,
+      email: user.email ?? '',
+      type: 'delete' as const,
+      summary: `Hesap kalıcı olarak silindi: ${user.displayName || user.email || uid}`.slice(0, 300),
+      byUid: this.auth.currentUser?.uid ?? '',
+      byName: this.myName(),
+      at: Date.now(),
+    };
+    const evRef = doc(collection(this.fs, 'subscriptionEvents'));
+    const batch = writeBatch(this.fs);
+    batch.delete(doc(this.fs, `users/${uid}`));
+    batch.set(evRef, ev);
+    await batch.commit();
+
+    this.users.data.update((list) => list.filter((u) => u.uid !== uid));
+    this.attempts.data.update((list) => list.filter((a) => a.userId !== uid));
+    this.games.data.update((list) => list.filter((g) => g.userId !== uid));
+    this.events.data.update((l) => [{ ...ev, id: evRef.id } as SubscriptionEvent, ...l]);
+    return { docs: refs.length + 1 };
+  }
+
   /** Members of one class (count aggregation, 1 read). */
   async memberCount(classId: string): Promise<number> {
     return (await getCountFromServer(collection(this.fs, `classes/${classId}/members`))).data().count;
