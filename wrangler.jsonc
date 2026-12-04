@@ -1,0 +1,10 @@
+// Cloudflare Workers (yalnızca statik dosyalar): yönetim paneli.
+// .github/workflows/ci.yml her master push'unda `wrangler deploy` ile yayınlar.
+{
+  "name": "odivon-school-admin",
+  "compatibility_date": "2025-11-01",
+  "assets": {
+    "directory": "./dist/OdivonSchoolAdmin/browser",
+    "not_found_handling": "single-page-application"
+  }
+}
