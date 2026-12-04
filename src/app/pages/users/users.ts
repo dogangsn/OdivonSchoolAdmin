@@ -2,6 +2,8 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ActivatedRoute } from '@angular/router';
 import { DataService } from '../../core/data.service';
+import { EmailState, EmailVerificationService, message } from '../../core/email-verification.service';
+import { ToastService } from '../../core/toast.service';
 import { ago, downloadCsv, fmtDate, toCsv } from '../../core/metrics';
 import { DAY_MS, PLANS, STATUS_LABELS, effectivePlan, effectiveStatus, daysLeft } from '../../models/subscription';
 import { AppUser, isStudent, isStudentAccountEmail, roleLabel } from '../../models/user';
@@ -18,7 +20,11 @@ type SortKey = 'createdAt' | 'lastSeenAt' | 'name' | 'xp' | 'expires';
 })
 export class Users {
   data = inject(DataService);
+  ev = inject(EmailVerificationService);
+  private toast = inject(ToastService);
   private route = inject(ActivatedRoute);
+  readonly emailLabels: Record<EmailState, string> = { verified: 'Doğrulandı', pending: 'Bekliyor', exempt: 'Muaf', unknown: '—' };
+  readonly emailTones = { verified: 'emerald', pending: 'amber', exempt: 'slate', unknown: 'slate' } as const;
   readonly ago = ago;
   readonly fmtDate = fmtDate;
   readonly roleLabel = roleLabel;
@@ -38,6 +44,7 @@ export class Users {
   plan = signal<'all' | 'free' | 'pro' | 'vip'>('all');
   level = signal<string>('all');
   activity = signal<'all' | '1' | '7' | '30' | 'never'>('all');
+  email = signal<'all' | EmailState>('all');
   sort = signal<SortKey>('createdAt');
   dir = signal<1 | -1>(-1);
   page = signal(0);
@@ -45,6 +52,7 @@ export class Users {
 
   constructor() {
     this.data.users.load();
+    this.ev.load();
     const p = this.route.snapshot.queryParamMap;
     if (p.get('rol')) this.role.set(p.get('rol') as any);
     if (p.get('durum')) this.status.set(p.get('durum') as any);
@@ -65,6 +73,7 @@ export class Users {
       const a = this.activity();
       if (a === 'never' && u.lastSeenAt) return false;
       if (a !== 'all' && a !== 'never' && (!u.lastSeenAt || now - u.lastSeenAt > Number(a) * DAY_MS)) return false;
+      if (this.email() !== 'all' && this.ev.state(u) !== this.email()) return false;
       return true;
     });
     const k = this.sort();
@@ -101,7 +110,45 @@ export class Users {
     this.plan.set('all');
     this.level.set('all');
     this.activity.set('all');
+    this.email.set('all');
     this.page.set(0);
+  }
+
+  /** Accounts whose Auth e-mail is not verified yet (all of them, exempt ones included). */
+  unverifiedCount = computed(() => {
+    const m = this.ev.verified();
+    return m ? Object.values(m).filter((v) => !v).length : 0;
+  });
+
+  async setEmailVerified(u: AppUser, verified: boolean) {
+    try {
+      await this.ev.setVerified(u, verified);
+      this.toast.success(verified ? `${u.displayName || u.email} onaylı olarak işaretlendi` : `${u.displayName || u.email} onayı kaldırıldı`);
+    } catch (err) {
+      this.toast.error(message(err));
+    }
+  }
+
+  async sendVerification(u: AppUser) {
+    if (!confirm(`${u.email} adresine doğrulama bağlantısı gönderilsin mi?`)) return;
+    try {
+      const to = await this.ev.sendLink(u);
+      this.toast.success(`Doğrulama e-postası gönderildi: ${to}`);
+    } catch (err) {
+      this.toast.error(message(err));
+    }
+  }
+
+  async verifyAll() {
+    const n = this.unverifiedCount();
+    if (!confirm(`E-postası doğrulanmamış ${n} hesabın tamamı onaylı olarak işaretlensin mi?`)) return;
+    try {
+      const r = await this.ev.verifyAll();
+      if (r.failed) this.toast.error(`${r.updated} hesap onaylandı, ${r.failed} hesapta hata oluştu`);
+      else this.toast.success(`${r.updated} hesap onaylı olarak işaretlendi`);
+    } catch (err) {
+      this.toast.error(message(err));
+    }
   }
 
   statusTone(u: AppUser) {
@@ -112,7 +159,7 @@ export class Users {
 
   exportCsv() {
     const rows: (string | number | null | undefined)[][] = [
-      ['Ad', 'E-posta', 'Rol', 'Kademe', 'Sınıf', 'Okul', 'Plan', 'Durum', 'Dönem', 'Bitiş', 'Kaynak', 'Kayıt', 'Son görülme', 'XP', 'Seri', 'Askıda', 'UID'],
+      ['Ad', 'E-posta', 'Rol', 'Kademe', 'Sınıf', 'Okul', 'Plan', 'Durum', 'Dönem', 'Bitiş', 'Kaynak', 'Kayıt', 'Son görülme', 'XP', 'Seri', 'Askıda', 'E-posta doğrulama', 'UID'],
     ];
     for (const u of this.filtered()) {
       rows.push([
@@ -132,6 +179,7 @@ export class Users {
         u.xp ?? 0,
         u.streakDays ?? 0,
         u.suspended ? 'Evet' : '',
+        this.ev.state(u) === 'unknown' ? '' : this.emailLabels[this.ev.state(u)],
         u.uid,
       ]);
     }

@@ -2,8 +2,25 @@
   <button class="btn-ghost" (click)="data.users.load(true)" [disabled]="data.users.loading()">
     <app-icon name="refresh" size="w-4 h-4" [class.animate-spin]="data.users.loading()" /> Yenile
   </button>
+  <button class="btn-success" (click)="verifyAll()" [disabled]="!ev.verified() || !unverifiedCount() || ev.busy() !== null"
+    [title]="ev.verified() ? 'E-postası doğrulanmamış tüm hesapları onaylı yap' : 'Doğrulama durumu yüklenemedi'">
+    <app-icon name="mail" size="w-4 h-4" [class.animate-pulse]="ev.busy() === 'all'" />
+    {{ ev.busy() === 'all' ? 'Onaylanıyor…' : 'Tümünü onaylı yap' }}
+    @if (unverifiedCount()) { <span class="text-[11px] opacity-80">({{ unverifiedCount() }})</span> }
+  </button>
   <button class="btn-primary" (click)="exportCsv()"><app-icon name="download" size="w-4 h-4" /> CSV indir</button>
 </app-page-header>
+
+@if (ev.error()) {
+  <div class="card p-4 mb-5 flex items-start gap-3 border-amber-300 dark:border-amber-500/40">
+    <app-icon name="warning" size="w-5 h-5" class="text-amber-500 shrink-0 mt-0.5" />
+    <div class="flex-1 text-sm">
+      <div class="font-bold text-slate-900 dark:text-white">E-posta doğrulama durumu alınamadı</div>
+      <div class="text-slate-500 text-xs mt-0.5">{{ ev.error() }}</div>
+    </div>
+    <button class="btn-ghost btn-sm" (click)="ev.load(true)" [disabled]="ev.loading()">Tekrar dene</button>
+  </div>
+}
 
 <div class="card p-4 mb-5">
   <div class="flex flex-col gap-3">
@@ -14,7 +31,7 @@
     </div>
     <button class="btn-ghost" (click)="clear()">Temizle</button>
     </div>
-    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
+    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
       <select class="input" [value]="role()" (change)="set(role, $any($event.target).value)">
         <option value="all">Tüm roller</option>
         <option value="student">Öğrenci</option>
@@ -49,6 +66,12 @@
         <option value="30">30 günde aktif</option>
         <option value="never">Hiç görülmedi</option>
       </select>
+      <select class="input" [value]="email()" (change)="set(email, $any($event.target).value)">
+        <option value="all">Tüm e-postalar</option>
+        <option value="verified">E-posta doğrulandı</option>
+        <option value="pending">Doğrulama bekliyor</option>
+        <option value="exempt">Doğrulamadan muaf</option>
+      </select>
     </div>
   </div>
 </div>
@@ -61,6 +84,7 @@
           <th><button class="cursor-pointer uppercase" (click)="sortBy('name')">Kullanıcı {{ sort() === 'name' ? (dir() === 1 ? '↑' : '↓') : '' }}</button></th>
           <th>Rol / Sınıf</th>
           <th>Plan</th>
+          <th>E-posta</th>
           <th><button class="cursor-pointer uppercase" (click)="sortBy('expires')">Bitiş {{ sort() === 'expires' ? (dir() === 1 ? '↑' : '↓') : '' }}</button></th>
           <th><button class="cursor-pointer uppercase" (click)="sortBy('xp')">XP {{ sort() === 'xp' ? (dir() === 1 ? '↑' : '↓') : '' }}</button></th>
           <th><button class="cursor-pointer uppercase" (click)="sortBy('lastSeenAt')">Son görülme {{ sort() === 'lastSeenAt' ? (dir() === 1 ? '↑' : '↓') : '' }}</button></th>
@@ -71,7 +95,7 @@
       <tbody>
         @if (data.users.loading() && !data.users.at()) {
           @for (i of [1, 2, 3, 4, 5, 6]; track i) {
-            <tr><td colspan="8"><div class="skeleton h-8"></div></td></tr>
+            <tr><td colspan="9"><div class="skeleton h-8"></div></td></tr>
           }
         }
         @for (u of rows(); track u.uid) {
@@ -97,6 +121,26 @@
                 <app-badge [tone]="statusTone(u)">{{ u.suspended ? 'Askıda' : statusLabels[effectiveStatus(u)] }}</app-badge>
               </div>
             </td>
+            <td class="whitespace-nowrap">
+              @if (ev.loading() && !ev.verified()) {
+                <div class="skeleton h-5 w-20"></div>
+              } @else {
+                @let st = ev.state(u);
+                <div class="flex items-center gap-1.5">
+                  <app-badge [tone]="emailTones[st]">{{ emailLabels[st] }}</app-badge>
+                  @if (ev.verified() && !isStudentAccountEmail(u.email)) {
+                    @if (ev.busy() === u.uid) {
+                      <app-icon name="refresh" size="w-3.5 h-3.5" class="animate-spin text-slate-400" />
+                    } @else if (st === 'verified') {
+                      <button class="icon-btn !w-7 !h-7" title="Onayı kaldır" (click)="setEmailVerified(u, false)" [disabled]="ev.busy() !== null"><app-icon name="x" size="w-3.5 h-3.5" /></button>
+                    } @else {
+                      <button class="icon-btn !w-7 !h-7 text-emerald-600" title="Onaylı olarak işaretle" (click)="setEmailVerified(u, true)" [disabled]="ev.busy() !== null"><app-icon name="check" size="w-3.5 h-3.5" /></button>
+                      <button class="icon-btn !w-7 !h-7" title="Doğrulama e-postası gönder" (click)="sendVerification(u)" [disabled]="ev.busy() !== null"><app-icon name="mail" size="w-3.5 h-3.5" /></button>
+                    }
+                  }
+                </div>
+              }
+            </td>
             <td class="whitespace-nowrap text-xs">
               @if (u.subscriptionExpiresAt) {
                 <div class="font-semibold">{{ fmtDate(u.subscriptionExpiresAt) }}</div>
@@ -121,7 +165,7 @@
           </tr>
         } @empty {
           @if (!data.users.loading()) {
-            <tr><td colspan="8"><app-empty icon="users" title="Kullanıcı bulunamadı" text="Filtreleri değiştirmeyi deneyin." /></td></tr>
+            <tr><td colspan="9"><app-empty icon="users" title="Kullanıcı bulunamadı" text="Filtreleri değiştirmeyi deneyin." /></td></tr>
           }
         }
       </tbody>

@@ -86,7 +86,7 @@ export interface SubscriptionEvent {
   id: string;
   uid: string;
   email: string;
-  type: 'plan' | 'trial' | 'extend' | 'cancel' | 'suspend' | 'unsuspend' | 'role' | 'verify' | 'delete';
+  type: 'plan' | 'trial' | 'extend' | 'cancel' | 'suspend' | 'unsuspend' | 'role' | 'verify' | 'delete' | 'email';
   summary: string;
   byUid: string;
   byName: string;

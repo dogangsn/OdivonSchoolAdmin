@@ -365,7 +365,7 @@ export class UserDetail {
     return r >= 70 ? 'text-emerald-600' : r >= 50 ? 'text-amber-600' : 'text-rose-600';
   }
   eventIcon(type: SubscriptionEvent['type']) {
-    return ({ plan: '💳', trial: '⏳', extend: '➕', cancel: '⛔', suspend: '⏸️', unsuspend: '▶️', role: '🛡️', verify: '✅', delete: '🗑️' } as const)[type] ?? '•';
+    return ({ plan: '💳', trial: '⏳', extend: '➕', cancel: '⛔', suspend: '⏸️', unsuspend: '▶️', role: '🛡️', verify: '✅', delete: '🗑️', email: '📧' } as const)[type] ?? '•';
   }
   copy(text: string) {
     navigator.clipboard?.writeText(text).then(() => this.toast.success('Kopyalandı'));

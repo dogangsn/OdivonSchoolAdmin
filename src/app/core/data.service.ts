@@ -178,6 +178,22 @@ export class DataService {
     });
   }
 
+  /** Writes one subscriptionEvents line for an action done elsewhere (e.g. a Cloud Function). */
+  async logEvent(user: Pick<AppUser, 'uid' | 'email'>, type: SubscriptionEvent['type'], summary: string): Promise<void> {
+    const ev = {
+      uid: user.uid,
+      email: user.email ?? '',
+      type,
+      summary: summary.slice(0, 300),
+      byUid: this.auth.currentUser?.uid ?? '',
+      byName: this.myName(),
+      at: Date.now(),
+    };
+    const evRef = doc(collection(this.fs, 'subscriptionEvents'));
+    await setDoc(evRef, ev);
+    this.events.data.update((l) => [{ ...ev, id: evRef.id } as SubscriptionEvent, ...l]);
+  }
+
   /** Updates a user and writes one subscriptionEvents line in the same batch. */
   async updateUser(
     user: Pick<AppUser, 'uid' | 'email'>,
