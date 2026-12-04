@@ -2,25 +2,14 @@
   <button class="btn-ghost" (click)="data.users.load(true)" [disabled]="data.users.loading()">
     <app-icon name="refresh" size="w-4 h-4" [class.animate-spin]="data.users.loading()" /> Yenile
   </button>
-  <button class="btn-success" (click)="verifyAll()" [disabled]="!ev.verified() || !unverifiedCount() || ev.busy() !== null"
-    [title]="ev.verified() ? 'E-postası doğrulanmamış tüm hesapları onaylı yap' : 'Doğrulama durumu yüklenemedi'">
+  <button class="btn-success" (click)="confirmAll()" [disabled]="!unconfirmed().length || ev.busy() !== null || data.users.loading()"
+    title="Onaylanmamış tüm hesapların e-postasını onaylı yap">
     <app-icon name="mail" size="w-4 h-4" [class.animate-pulse]="ev.busy() === 'all'" />
     {{ ev.busy() === 'all' ? 'Onaylanıyor…' : 'Tümünü onaylı yap' }}
-    @if (unverifiedCount()) { <span class="text-[11px] opacity-80">({{ unverifiedCount() }})</span> }
+    @if (unconfirmed().length) { <span class="text-[11px] opacity-80">({{ unconfirmed().length }})</span> }
   </button>
   <button class="btn-primary" (click)="exportCsv()"><app-icon name="download" size="w-4 h-4" /> CSV indir</button>
 </app-page-header>
-
-@if (ev.error()) {
-  <div class="card p-4 mb-5 flex items-start gap-3 border-amber-300 dark:border-amber-500/40">
-    <app-icon name="warning" size="w-5 h-5" class="text-amber-500 shrink-0 mt-0.5" />
-    <div class="flex-1 text-sm">
-      <div class="font-bold text-slate-900 dark:text-white">E-posta doğrulama durumu alınamadı</div>
-      <div class="text-slate-500 text-xs mt-0.5">{{ ev.error() }}</div>
-    </div>
-    <button class="btn-ghost btn-sm" (click)="ev.load(true)" [disabled]="ev.loading()">Tekrar dene</button>
-  </div>
-}
 
 <div class="card p-4 mb-5">
   <div class="flex flex-col gap-3">
@@ -68,7 +57,8 @@
       </select>
       <select class="input" [value]="email()" (change)="set(email, $any($event.target).value)">
         <option value="all">Tüm e-postalar</option>
-        <option value="verified">E-posta doğrulandı</option>
+        <option value="confirmed">Yönetici onayladı</option>
+        <option value="verified">Kullanıcı doğruladı</option>
         <option value="pending">Doğrulama bekliyor</option>
         <option value="exempt">Doğrulamadan muaf</option>
       </select>
@@ -122,24 +112,19 @@
               </div>
             </td>
             <td class="whitespace-nowrap">
-              @if (ev.loading() && !ev.verified()) {
-                <div class="skeleton h-5 w-20"></div>
-              } @else {
-                @let st = ev.state(u);
-                <div class="flex items-center gap-1.5">
-                  <app-badge [tone]="emailTones[st]">{{ emailLabels[st] }}</app-badge>
-                  @if (ev.verified() && !isStudentAccountEmail(u.email)) {
-                    @if (ev.busy() === u.uid) {
-                      <app-icon name="refresh" size="w-3.5 h-3.5" class="animate-spin text-slate-400" />
-                    } @else if (st === 'verified') {
-                      <button class="icon-btn !w-7 !h-7" title="Onayı kaldır" (click)="setEmailVerified(u, false)" [disabled]="ev.busy() !== null"><app-icon name="x" size="w-3.5 h-3.5" /></button>
-                    } @else {
-                      <button class="icon-btn !w-7 !h-7 text-emerald-600" title="Onaylı olarak işaretle" (click)="setEmailVerified(u, true)" [disabled]="ev.busy() !== null"><app-icon name="check" size="w-3.5 h-3.5" /></button>
-                      <button class="icon-btn !w-7 !h-7" title="Doğrulama e-postası gönder" (click)="sendVerification(u)" [disabled]="ev.busy() !== null"><app-icon name="mail" size="w-3.5 h-3.5" /></button>
-                    }
+              @let st = ev.state(u);
+              <div class="flex items-center gap-1.5">
+                <app-badge [tone]="emailTones[st]" [title]="emailHints[st]">{{ emailLabels[st] }}</app-badge>
+                @if (!isStudentAccountEmail(u.email)) {
+                  @if (ev.busy() === u.uid) {
+                    <app-icon name="refresh" size="w-3.5 h-3.5" class="animate-spin text-slate-400" />
+                  } @else if (u.emailConfirmed) {
+                    <button class="icon-btn !w-7 !h-7" title="Yönetici onayını kaldır" (click)="setEmailConfirmed(u, false)" [disabled]="ev.busy() !== null"><app-icon name="x" size="w-3.5 h-3.5" /></button>
+                  } @else {
+                    <button class="icon-btn !w-7 !h-7 text-emerald-600" title="E-postayı onaylı olarak işaretle" (click)="setEmailConfirmed(u, true)" [disabled]="ev.busy() !== null"><app-icon name="check" size="w-3.5 h-3.5" /></button>
                   }
-                </div>
-              }
+                }
+              </div>
             </td>
             <td class="whitespace-nowrap text-xs">
               @if (u.subscriptionExpiresAt) {

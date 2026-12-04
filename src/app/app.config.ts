@@ -5,7 +5,6 @@ import { provideRouter, withComponentInputBinding, withInMemoryScrolling } from 
 import { initializeApp, provideFirebaseApp } from '@angular/fire/app';
 import { getAuth, provideAuth } from '@angular/fire/auth';
 import { getFirestore, provideFirestore } from '@angular/fire/firestore';
-import { getFunctions, provideFunctions } from '@angular/fire/functions';
 import { routes } from './app.routes';
 import { AppVersionService } from './core/app-version.service';
 import { environment } from '../environments/environment';
@@ -21,7 +20,6 @@ export const appConfig: ApplicationConfig = {
     provideFirebaseApp(() => initializeApp(environment.firebase)),
     provideAuth(() => getAuth()),
     provideFirestore(() => getFirestore()),
-    provideFunctions(() => getFunctions()),
     provideAppInitializer(() => inject(AppVersionService).init()),
   ],
 };

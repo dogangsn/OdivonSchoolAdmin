@@ -35,6 +35,10 @@ export interface AppUser {
   school?: string;
   branch?: string;
   teacherVerified?: boolean; // set by admins only
+  /** Admin marked the e-mail as confirmed: the app no longer asks for the link. */
+  emailConfirmed?: boolean;
+  /** Written by the app once the user clicked the verification link. */
+  emailVerified?: boolean;
 
   // Notifications: pool updates newer than this are shown as unread.
   lastNotifSeenAt?: number;

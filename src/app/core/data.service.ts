@@ -194,6 +194,19 @@ export class DataService {
     this.events.data.update((l) => [{ ...ev, id: evRef.id } as SubscriptionEvent, ...l]);
   }
 
+  /** Sets emailConfirmed on many users at once and writes one summary event. */
+  async confirmEmails(users: Pick<AppUser, 'uid'>[]): Promise<number> {
+    for (let i = 0; i < users.length; i += 450) {
+      const batch = writeBatch(this.fs);
+      for (const u of users.slice(i, i + 450)) batch.update(doc(this.fs, `users/${u.uid}`), { emailConfirmed: true });
+      await batch.commit();
+    }
+    const ids = new Set(users.map((u) => u.uid));
+    this.users.data.update((list) => list.map((u) => (ids.has(u.uid) ? { ...u, emailConfirmed: true } : u)));
+    await this.logEvent({ uid: 'all', email: '' }, 'email', `Toplu e-posta onayı: ${users.length} hesap onaylandı`).catch(() => {});
+    return users.length;
+  }
+
   /** Updates a user and writes one subscriptionEvents line in the same batch. */
   async updateUser(
     user: Pick<AppUser, 'uid' | 'email'>,

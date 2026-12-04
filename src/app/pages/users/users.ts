@@ -2,7 +2,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ActivatedRoute } from '@angular/router';
 import { DataService } from '../../core/data.service';
-import { EmailState, EmailVerificationService, message } from '../../core/email-verification.service';
+import { EmailState, EmailVerificationService } from '../../core/email-verification.service';
 import { ToastService } from '../../core/toast.service';
 import { ago, downloadCsv, fmtDate, toCsv } from '../../core/metrics';
 import { DAY_MS, PLANS, STATUS_LABELS, effectivePlan, effectiveStatus, daysLeft } from '../../models/subscription';
@@ -23,8 +23,14 @@ export class Users {
   ev = inject(EmailVerificationService);
   private toast = inject(ToastService);
   private route = inject(ActivatedRoute);
-  readonly emailLabels: Record<EmailState, string> = { verified: 'Doğrulandı', pending: 'Bekliyor', exempt: 'Muaf', unknown: '—' };
-  readonly emailTones = { verified: 'emerald', pending: 'amber', exempt: 'slate', unknown: 'slate' } as const;
+  readonly emailLabels: Record<EmailState, string> = { confirmed: 'Onaylandı', verified: 'Doğrulandı', pending: 'Bekliyor', exempt: 'Muaf' };
+  readonly emailHints: Record<EmailState, string> = {
+    confirmed: 'Yönetici onayladı, doğrulama bağlantısı istenmez',
+    verified: 'Kullanıcı doğrulama bağlantısına tıkladı',
+    pending: 'Henüz doğrulanmadı veya uygulamaya girdikten sonra görünecek',
+    exempt: 'Eski hesap veya öğretmenin açtığı öğrenci hesabı: doğrulama istenmez',
+  };
+  readonly emailTones = { confirmed: 'emerald', verified: 'emerald', pending: 'amber', exempt: 'slate' } as const;
   readonly ago = ago;
   readonly fmtDate = fmtDate;
   readonly roleLabel = roleLabel;
@@ -52,7 +58,6 @@ export class Users {
 
   constructor() {
     this.data.users.load();
-    this.ev.load();
     const p = this.route.snapshot.queryParamMap;
     if (p.get('rol')) this.role.set(p.get('rol') as any);
     if (p.get('durum')) this.status.set(p.get('durum') as any);
@@ -114,40 +119,26 @@ export class Users {
     this.page.set(0);
   }
 
-  /** Accounts whose Auth e-mail is not verified yet (all of them, exempt ones included). */
-  unverifiedCount = computed(() => {
-    const m = this.ev.verified();
-    return m ? Object.values(m).filter((v) => !v).length : 0;
-  });
+  /** Accounts not yet confirmed by an admin (student accounts need no e-mail). */
+  unconfirmed = computed(() => this.data.users.data().filter((u) => !u.emailConfirmed && !isStudentAccountEmail(u.email)));
 
-  async setEmailVerified(u: AppUser, verified: boolean) {
+  async setEmailConfirmed(u: AppUser, confirmed: boolean) {
     try {
-      await this.ev.setVerified(u, verified);
-      this.toast.success(verified ? `${u.displayName || u.email} onaylı olarak işaretlendi` : `${u.displayName || u.email} onayı kaldırıldı`);
-    } catch (err) {
-      this.toast.error(message(err));
+      await this.ev.setConfirmed(u, confirmed);
+      this.toast.success(confirmed ? `${u.displayName || u.email} e-postası onaylandı` : `${u.displayName || u.email} onayı kaldırıldı`);
+    } catch (err: any) {
+      this.toast.error(err?.message || 'İşlem başarısız.');
     }
   }
 
-  async sendVerification(u: AppUser) {
-    if (!confirm(`${u.email} adresine doğrulama bağlantısı gönderilsin mi?`)) return;
+  async confirmAll() {
+    const list = this.unconfirmed();
+    if (!confirm(`${list.length} hesabın e-postası onaylı olarak işaretlensin mi? Bu kullanıcılardan doğrulama bağlantısı istenmez.`)) return;
     try {
-      const to = await this.ev.sendLink(u);
-      this.toast.success(`Doğrulama e-postası gönderildi: ${to}`);
-    } catch (err) {
-      this.toast.error(message(err));
-    }
-  }
-
-  async verifyAll() {
-    const n = this.unverifiedCount();
-    if (!confirm(`E-postası doğrulanmamış ${n} hesabın tamamı onaylı olarak işaretlensin mi?`)) return;
-    try {
-      const r = await this.ev.verifyAll();
-      if (r.failed) this.toast.error(`${r.updated} hesap onaylandı, ${r.failed} hesapta hata oluştu`);
-      else this.toast.success(`${r.updated} hesap onaylı olarak işaretlendi`);
-    } catch (err) {
-      this.toast.error(message(err));
+      const n = await this.ev.confirmAll(list);
+      this.toast.success(`${n} hesap onaylı olarak işaretlendi`);
+    } catch (err: any) {
+      this.toast.error(err?.message || 'İşlem başarısız.');
     }
   }
 
@@ -179,7 +170,7 @@ export class Users {
         u.xp ?? 0,
         u.streakDays ?? 0,
         u.suspended ? 'Evet' : '',
-        this.ev.state(u) === 'unknown' ? '' : this.emailLabels[this.ev.state(u)],
+        this.emailLabels[this.ev.state(u)],
         u.uid,
       ]);
     }
