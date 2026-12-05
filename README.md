@@ -32,37 +32,16 @@ npm run build      # dist/OdivonSchoolAdmin/browser
 
 `localhost` Firebase Auth'ta varsayılan olarak izinlidir; yönetici hesabınızla giriş yapın.
 
-## Yayına alma (tek seferlik kurulum)
+## Yayına alma (Cloudflare Workers)
 
-1. **Hosting sitesi oluştur** (aynı projede ikinci site):
-   ```bash
-   npx firebase-tools hosting:sites:create odivon-school-admin --project odivonschool
-   ```
-2. **İlk deploy** (kendi bilgisayarınızdan):
-   ```bash
-   npm run build
-   npx firebase-tools deploy --only hosting --project odivonschool
-   ```
-   Panel `https://adminschool.odivon.com` adresinde açılır (Cloudflare Workers; eski `odivon-school-admin.web.app` artık güncellenmiyor).
-3. **Auth alan adı:** Firebase Console → Authentication → Settings → Authorized domains:
-   `adminschool.odivon.com`.
-4. **Özel alan adı (isteğe bağlı):** Hosting → `odivon-school-admin` sitesi → Add custom domain.
-5. **Otomatik deploy:** Her `master` push'u build olduktan sonra otomatik yayınlanır
-   (GitHub OIDC, anahtar dosyası yok). Bir kerelik olarak bu repo OIDC havuzuna eklenmelidir
-   (Google Cloud Shell'de):
-   ```bash
-   # Mevcut koşulu görün
-   gcloud iam workload-identity-pools providers describe github --location=global \
-     --workload-identity-pool=github-actions --project=odivonschool --format="value(attributeCondition)"
-   # Koşul yalnızca ana repoyu içeriyorsa admin reposunu ekleyin
-   gcloud iam workload-identity-pools providers update-oidc github --location=global \
-     --workload-identity-pool=github-actions --project=odivonschool \
-     --attribute-condition="assertion.repository in ['dogangsn/OdivonSchool','dogangsn/OdivonSchoolAdmin']"
-   # Bu reponun deploy servis hesabını kullanmasına izin verin
-   gcloud iam service-accounts add-iam-policy-binding github-deploy@odivonschool.iam.gserviceaccount.com \
-     --project=odivonschool --role=roles/iam.workloadIdentityUser \
-     --member="principalSet://iam.googleapis.com/projects/85105551551/locations/global/workloadIdentityPools/github-actions/attribute.repository/dogangsn/OdivonSchoolAdmin"
-   ```
+Panel `https://adminschool.odivon.com` adresinde, Cloudflare Workers'ta (yalnızca statik
+dosyalar, `wrangler.jsonc`) yayınlanır. Her `master` push'u build olduktan sonra
+`.github/workflows/ci.yml` tarafından `wrangler deploy` ile otomatik yayınlanır.
+
+- GitHub secret'ları: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`.
+- Alan adı `wrangler.jsonc` içindeki `routes` ile bağlıdır (DNS Cloudflare'de).
+- Firebase Console → Authentication → Settings → Authorized domains: `adminschool.odivon.com`.
+- Elle yayın: `npm run build && npx wrangler deploy`.
 
 ## Notlar
 
