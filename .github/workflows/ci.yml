@@ -28,8 +28,8 @@ jobs:
   # Every push to master that builds is deployed:
   # - Cloudflare Workers (wrangler.jsonc, worker "odivon-school-admin") when the
   #   repository secrets CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID exist.
-  # - Firebase Hosting site "odivon-school-admin" as a fallback until the
-  #   repo variable FIREBASE_HOSTING is "off". Auth uses GitHub OIDC.
+  # - Firebase Hosting site "odivon-school-admin": off since the panel moved to
+  #   adminschool.odivon.com (2026-12-05); repo variable FIREBASE_HOSTING=on re-enables it.
   deploy:
     needs: build
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
@@ -60,12 +60,12 @@ jobs:
           fi
           npx -y wrangler@4 deploy
       - name: Authenticate to Google Cloud
-        if: vars.FIREBASE_HOSTING != 'off'
+        if: vars.FIREBASE_HOSTING == 'on'
         uses: google-github-actions/auth@v2
         with:
           workload_identity_provider: projects/85105551551/locations/global/workloadIdentityPools/github-actions/providers/github
           service_account: github-deploy@odivonschool.iam.gserviceaccount.com
       - name: Deploy Firebase Hosting (fallback)
-        if: vars.FIREBASE_HOSTING != 'off'
+        if: vars.FIREBASE_HOSTING == 'on'
         continue-on-error: true
         run: npx -y firebase-tools@13 deploy --only hosting --project odivonschool --non-interactive --force

@@ -3,6 +3,8 @@
 {
   "name": "odivon-school-admin",
   "compatibility_date": "2025-11-01",
+  // adminschool.odivon.com (DNS Cloudflare'de). admin.odivon.com başka bir ürünün paneli, dokunma.
+  "routes": [{ "pattern": "adminschool.odivon.com", "custom_domain": true }],
   "assets": {
     "directory": "./dist/OdivonSchoolAdmin/browser",
     "not_found_handling": "single-page-application"

@@ -43,9 +43,9 @@ npm run build      # dist/OdivonSchoolAdmin/browser
    npm run build
    npx firebase-tools deploy --only hosting --project odivonschool
    ```
-   Panel `https://odivon-school-admin.web.app` adresinde açılır.
+   Panel `https://adminschool.odivon.com` adresinde açılır (Cloudflare Workers; eski `odivon-school-admin.web.app` artık güncellenmiyor).
 3. **Auth alan adı:** Firebase Console → Authentication → Settings → Authorized domains:
-   `odivon-school-admin.web.app` (ve özel alan adı kullanacaksanız örn. `admin.school.odivon.com`).
+   `adminschool.odivon.com`.
 4. **Özel alan adı (isteğe bağlı):** Hosting → `odivon-school-admin` sitesi → Add custom domain.
 5. **Otomatik deploy:** Her `master` push'u build olduktan sonra otomatik yayınlanır
    (GitHub OIDC, anahtar dosyası yok). Bir kerelik olarak bu repo OIDC havuzuna eklenmelidir
