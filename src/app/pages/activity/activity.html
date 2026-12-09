@@ -1,6 +1,6 @@
 <app-page-header title="Aktivite ve Kullanım" [subtitle]="'Son ' + days() + ' günde öğrencilerin çözdüğü testler ve oynadığı oyunlar'">
   <div class="seg">
-    @for (d of [7, 30, 90]; track d) {
+    @for (d of [7, 30, 60, 90]; track d) {
       <button [class.on]="days() === d" (click)="setDays(d)">{{ d }} gün</button>
     }
   </div>
@@ -20,6 +20,18 @@
   <app-kpi label="Çözülen soru" [value]="questions().toLocaleString('tr-TR')" icon="doc" tone="sky" [hint]="attempts().length + ' test · ortalama başarı %' + avgSuccess()" />
   <app-kpi label="Oynanan oyun" [value]="games().length" icon="game" tone="amber" [hint]="assignmentsDone() + ' tanesi öğretmen ödevi'" />
   <app-kpi label="Çalışma süresi" [value]="studyHours() + ' sa'" icon="clock" tone="emerald" [hint]="'Yapışkanlık (DAU/MAU) %' + stickiness()" />
+</div>
+
+
+<div class="card p-5 mt-5">
+  <div class="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-8 gap-x-4 gap-y-4">
+    @for (d of depth(); track d.label) {
+      <div class="min-w-0">
+        <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 truncate" [title]="d.label">{{ d.label }}</div>
+        <div class="text-xl font-extrabold text-slate-900 dark:text-white tabular-nums mt-1">{{ d.value }}</div>
+      </div>
+    }
+  </div>
 </div>
 
 <div class="card p-6 mt-5">
@@ -45,6 +57,50 @@
   </div>
 </div>
 
+<div class="grid grid-cols-1 xl:grid-cols-3 gap-5 mt-5">
+  <div class="card p-6 xl:col-span-2">
+    <div class="card-title">Günlük başarı oranı</div>
+    <div class="card-sub mb-5">Testlerde doğru cevap / cevaplanan soru, ortalama %{{ avgSuccess() }}</div>
+    <app-line-chart [data]="dailySuccess()" [height]="170" color="#10b981" unit="%" label1="Başarı" />
+  </div>
+  <div class="card p-6">
+    <div class="card-title">Test sonuç dağılımı</div>
+    <div class="card-sub mb-5">Testlerin başarı aralığına göre sayısı</div>
+    <app-bar-chart [data]="scoreBands()" color="#0ea5e9" [height]="150" />
+  </div>
+</div>
+
+<div class="grid grid-cols-1 xl:grid-cols-3 gap-5 mt-5">
+  <div class="card p-6">
+    <div class="card-title">Katılım derinliği</div>
+    <div class="card-sub mb-5">Öğrenenler, son {{ days() }} günde kaç farklı gün çalıştı</div>
+    <app-stack-bar [segments]="activeDays()" [cols]="1" />
+  </div>
+  <div class="card overflow-hidden xl:col-span-2">
+    <div class="p-5 pb-3">
+      <div class="card-title">Plana göre kullanım</div>
+      <div class="card-sub">Öğrenenlerin bugünkü planı; ücretli planlar daha çok kullanılıyor mu?</div>
+    </div>
+    <div class="overflow-x-auto custom-scroll">
+      <table class="data">
+        <thead><tr><th>Plan</th><th class="text-right">Öğrenen</th><th class="text-right">Test</th><th class="text-right">Oyun</th><th class="text-right">Kişi başı etkinlik</th><th class="text-right">Test başarısı</th></tr></thead>
+        <tbody>
+          @for (p of byPlan(); track p.label) {
+            <tr>
+              <td class="font-bold text-slate-900 dark:text-white">{{ p.label }}</td>
+              <td class="text-right tabular-nums">{{ p.learners }}</td>
+              <td class="text-right tabular-nums">{{ p.tests }}</td>
+              <td class="text-right tabular-nums">{{ p.games }}</td>
+              <td class="text-right tabular-nums font-bold">{{ p.per.toLocaleString('tr-TR') }}</td>
+              <td class="text-right tabular-nums font-bold">{{ p.rate === null ? '—' : '%' + p.rate }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
 <div class="grid grid-cols-1 lg:grid-cols-3 gap-5 mt-5">
   <div class="card p-6">
     <div class="card-title">Derse göre başarı</div>
@@ -60,6 +116,71 @@
     <div class="card-title">Oyun türleri</div>
     <div class="card-sub mb-5">Oynanma sayısı</div>
     <app-hbars [data]="gameTypes()" color="#f59e0b" />
+  </div>
+</div>
+
+<div class="card p-6 mt-5">
+  <div class="card-title">Sınıf × ders başarısı</div>
+  <div class="card-sub mb-5">En çok çözülen dersler; hücre: doğru oranı (altında cevaplanan soru sayısı)</div>
+  @if (matrix().rows.length) {
+    <div class="overflow-x-auto custom-scroll">
+      <table class="w-full min-w-[640px] text-xs table-fixed">
+        <thead>
+          <tr>
+            <th class="w-24 text-left font-bold uppercase tracking-wider text-[10px] text-slate-500 pb-2 pr-3">Sınıf</th>
+            @for (sub of matrix().subjects; track sub) { <th class="font-bold uppercase tracking-wider text-[10px] text-slate-500 pb-2 px-1">{{ sub }}</th> }
+          </tr>
+        </thead>
+        <tbody>
+          @for (r of matrix().rows; track r.label) {
+            <tr>
+              <td class="py-1 pr-3 font-bold text-slate-700 dark:text-slate-200 whitespace-nowrap">{{ r.label }}</td>
+              @for (c of r.cells; track $index) {
+                <td class="p-0.5">
+                  @if (c) {
+                    <div class="h-10 rounded-lg flex flex-col items-center justify-center text-white" [style.background]="rateColor(c.rate)" [title]="c.n + ' soru'">
+                      <span class="font-black leading-none">%{{ c.rate }}</span>
+                      <span class="text-[9px] font-semibold opacity-80 mt-0.5">{{ c.n }}</span>
+                    </div>
+                  } @else {
+                    <div class="h-10 rounded-lg bg-slate-50 dark:bg-slate-800/40"></div>
+                  }
+                </td>
+              }
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  } @else {
+    <app-empty icon="chart" title="Bu aralıkta test yok" />
+  }
+</div>
+
+<div class="card overflow-hidden mt-5">
+  <div class="p-5 pb-3">
+    <div class="card-title">Oyun türü detayları</div>
+    <div class="card-sub">Son {{ days() }} gün, oyun başına ortalamalar</div>
+  </div>
+  <div class="overflow-x-auto custom-scroll">
+    <table class="data">
+      <thead><tr><th>Oyun</th><th class="text-right">Oynanma</th><th class="text-right">Oyuncu</th><th class="text-right">Ort. puan</th><th class="text-right">Ort. yıldız</th><th class="text-right">Doğru oranı</th><th class="text-right">Ort. süre</th></tr></thead>
+      <tbody>
+        @for (g of gameDetail(); track g.label) {
+          <tr>
+            <td class="font-bold text-slate-900 dark:text-white">{{ g.label }}</td>
+            <td class="text-right tabular-nums font-bold">{{ g.n }}</td>
+            <td class="text-right tabular-nums">{{ g.players }}</td>
+            <td class="text-right tabular-nums">{{ g.score }}</td>
+            <td class="text-right tabular-nums">{{ g.stars.toLocaleString('tr-TR') }} ★</td>
+            <td class="text-right tabular-nums">{{ g.rate === null ? '—' : '%' + g.rate }}</td>
+            <td class="text-right tabular-nums">{{ g.min.toLocaleString('tr-TR') }} dk</td>
+          </tr>
+        } @empty {
+          <tr><td colspan="7"><app-empty icon="game" title="Bu aralıkta oyun yok" /></td></tr>
+        }
+      </tbody>
+    </table>
   </div>
 </div>
 
@@ -86,6 +207,16 @@
           }
         }
       </div>
+    </div>
+  </div>
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-6 pt-5 border-t border-slate-100 dark:border-slate-800">
+    <div>
+      <div class="text-xs font-bold text-slate-600 dark:text-slate-300 mb-3">Haftanın günlerine göre</div>
+      <app-bar-chart [data]="weekdayTotals()" color="#6366f1" [height]="110" />
+    </div>
+    <div>
+      <div class="text-xs font-bold text-slate-600 dark:text-slate-300 mb-3">Günün bölümlerine göre</div>
+      <app-stack-bar [segments]="hourBands()" />
     </div>
   </div>
 </div>

@@ -234,3 +234,36 @@ export class HBars {
     return d.map((x) => ({ ...x, pct: Math.min(100, (x.value / max) * 100) }));
   });
 }
+
+/** One 100% stacked horizontal bar with a legend underneath. */
+@Component({
+  selector: 'app-stack-bar',
+  template: `
+    <div class="flex h-3 w-full rounded-full overflow-hidden bg-slate-100 dark:bg-slate-800">
+      @for (s of parts(); track s.label) {
+        @if (s.value) {
+          <div class="h-full first:rounded-l-full last:rounded-r-full" [style.width.%]="s.pct" [style.background]="s.color"><span class="sr-only">{{ s.label }}</span></div>
+        }
+      }
+    </div>
+    <ul class="mt-3 grid gap-x-4 gap-y-1.5 text-xs" [class]="cols() === 1 ? 'grid-cols-1' : 'grid-cols-2'">
+      @for (s of parts(); track s.label) {
+        <li class="flex items-center gap-2 min-w-0" [title]="s.label + ': ' + s.value">
+          <span class="w-2.5 h-2.5 rounded-full shrink-0" [style.background]="s.color"></span>
+          <span class="text-slate-600 dark:text-slate-300 font-semibold truncate">{{ s.label }}</span>
+          <span class="ml-auto font-black text-slate-900 dark:text-white tabular-nums">{{ s.value }}{{ unit() }}</span>
+          <span class="w-9 text-right text-slate-400 font-semibold tabular-nums">%{{ s.pctLabel }}</span>
+        </li>
+      }
+    </ul>
+  `,
+})
+export class StackBar {
+  segments = input.required<Segment[]>();
+  unit = input('');
+  cols = input<1 | 2>(2);
+  parts = computed(() => {
+    const t = this.segments().reduce((s, x) => s + x.value, 0) || 1;
+    return this.segments().map((s) => ({ ...s, pct: (s.value / t) * 100, pctLabel: Math.round((s.value / t) * 100) }));
+  });
+}
