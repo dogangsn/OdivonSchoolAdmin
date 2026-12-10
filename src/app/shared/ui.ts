@@ -125,7 +125,7 @@ export class Avatar {
           <p class="text-sm font-medium text-slate-500 dark:text-slate-400 mt-1.5 max-w-3xl">{{ subtitle() }}</p>
         }
       </div>
-      <div class="flex flex-wrap items-center gap-2"><ng-content /></div>
+      <div class="flex flex-wrap items-center gap-2 sm:shrink-0"><ng-content /></div>
     </div>
   `,
 })

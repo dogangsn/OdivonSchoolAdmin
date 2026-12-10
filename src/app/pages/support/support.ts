@@ -35,6 +35,9 @@ function device(ua: string): string {
 @Component({
   selector: 'app-support',
   imports: [RouterLink, UpperCasePipe, Icon, Avatar, Badge, Empty, PageHeader],
+  // Sayfa, üst çubuk (68px) ve <main> dikey boşlukları dışındaki ekran yüksekliğini doldurur;
+  // sohbet kartı kalan alanı alır, liste ve mesajlar kendi içinde kayar.
+  host: { class: 'flex flex-col h-[calc(100dvh-68px-48px)] lg:h-[calc(100dvh-68px-64px)] min-h-[560px]' },
   template: `
     <app-page-header title="Canlı Destek" subtitle="Sitedeki sohbet balonundan gelen mesajlar anlık düşer; cevabınız kullanıcının ekranında hemen görünür.">
       <button class="btn-ghost" (click)="toggleNotify()">
@@ -47,16 +50,16 @@ function device(ua: string): string {
     </app-page-header>
 
     @if (support.error()) {
-      <div class="card p-4 mb-4 text-sm text-rose-600">{{ support.error() }}</div>
+      <div class="card p-4 mb-4 text-sm text-rose-600 shrink-0">{{ support.error() }}</div>
     }
 
-    <div class="card overflow-hidden grid lg:grid-cols-[340px_1fr] h-[calc(100vh-230px)] min-h-[520px]">
+    <div class="card overflow-hidden grid grid-cols-1 grid-rows-[minmax(0,1fr)] lg:grid-cols-[300px_minmax(0,1fr)] xl:grid-cols-[340px_minmax(0,1fr)] flex-1 min-h-0">
       <!-- Sohbet listesi -->
-      <aside class="flex-col min-h-0 border-r border-slate-100 dark:border-slate-800" [class]="current() ? 'hidden lg:flex' : 'flex'">
+      <aside class="flex-col min-h-0 min-w-0 border-r border-slate-100 dark:border-slate-800" [class]="current() ? 'hidden lg:flex' : 'flex'">
         <div class="p-3 border-b border-slate-100 dark:border-slate-800 space-y-2">
-          <div class="flex gap-1">
+          <div class="flex flex-wrap gap-1">
             @for (t of tabs; track t.key) {
-              <button class="btn-sm flex-1 !px-2" [class]="tab() === t.key ? 'btn-primary' : 'btn-ghost'" (click)="tab.set(t.key)">
+              <button class="btn-sm flex-auto !px-2 !gap-1 !text-[11px]" [class]="tab() === t.key ? 'btn-primary' : 'btn-ghost'" (click)="tab.set(t.key)">
                 {{ t.label }} <span class="opacity-70">{{ count(t.key) }}</span>
               </button>
             }
@@ -96,9 +99,9 @@ function device(ua: string): string {
       </aside>
 
       <!-- Sohbet -->
-      <section class="flex-col min-h-0" [class]="current() ? 'flex' : 'hidden lg:flex'">
+      <section class="flex-col min-h-0 min-w-0" [class]="current() ? 'flex' : 'hidden lg:flex'">
         @if (current(); as c) {
-          <header class="flex items-center gap-3 px-4 py-3 border-b border-slate-100 dark:border-slate-800">
+          <header class="flex items-center gap-2 sm:gap-3 px-3 sm:px-4 py-3 border-b border-slate-100 dark:border-slate-800">
             <button class="lg:hidden btn-ghost btn-sm !px-2" (click)="back()" aria-label="Listeye dön"><app-icon name="chevronLeft" size="w-4 h-4" /></button>
             <app-avatar [name]="c.name" [size]="38" />
             <div class="min-w-0 flex-1">
@@ -119,7 +122,7 @@ function device(ua: string): string {
             @if (c.status === 'closed') {
               <button class="btn-ghost btn-sm" (click)="setStatus(c, 'open')">Yeniden aç</button>
             } @else {
-              <button class="btn-ghost btn-sm" (click)="setStatus(c, 'closed')"><app-icon name="check" size="w-4 h-4" /> Kapat</button>
+              <button class="btn-ghost btn-sm" (click)="setStatus(c, 'closed')" title="Sohbeti kapat"><app-icon name="check" size="w-4 h-4" /> <span class="hidden sm:inline">Kapat</span></button>
             }
             <button class="btn-ghost btn-sm !text-rose-600" (click)="block(c)" title="Bu kişiden mesaj alma"><app-icon name="ban" size="w-4 h-4" /></button>
             <button class="btn-ghost btn-sm !text-rose-600" (click)="remove(c)" title="Sohbeti sil"><app-icon name="trash" size="w-4 h-4" /></button>
@@ -141,17 +144,17 @@ function device(ua: string): string {
           </div>
 
           <div class="border-t border-slate-100 dark:border-slate-800 p-3 space-y-2">
-            <div class="flex gap-1.5 overflow-x-auto custom-scroll pb-1">
+            <div class="flex flex-wrap gap-1.5 max-h-[70px] overflow-y-auto custom-scroll">
               @for (r of quickReplies; track r) {
-                <button class="btn-ghost btn-sm whitespace-nowrap !text-xs" (click)="useQuick(r)">{{ r.length > 42 ? r.slice(0, 42) + '…' : r }}</button>
+                <button class="btn-ghost btn-sm !text-xs max-w-full min-w-0" [title]="r" (click)="useQuick(r)"><span class="truncate">{{ r }}</span></button>
               }
             </div>
-            <form class="flex gap-2 items-end" (submit)="$event.preventDefault(); send()">
-              <textarea #box class="input flex-1 !min-h-[44px] max-h-40 resize-none" rows="2" maxlength="2000"
+            <form class="flex gap-2 items-end min-w-0" (submit)="$event.preventDefault(); send()">
+              <textarea #box class="input flex-1 min-w-0 !min-h-[44px] max-h-40 resize-none" rows="2" maxlength="2000"
                 placeholder="Cevabınızı yazın (Enter gönderir, Shift+Enter yeni satır)"
                 [value]="draft()" (input)="onInput($any($event.target).value)" (keydown.enter)="onEnter($any($event))"></textarea>
-              <button type="submit" class="btn-primary !h-11" [disabled]="sending() || !draft().trim()">
-                <app-icon name="send" size="w-4 h-4" /> Gönder
+              <button type="submit" class="btn-primary !h-11 shrink-0" [disabled]="sending() || !draft().trim()">
+                <app-icon name="send" size="w-4 h-4" /> <span class="hidden sm:inline">Gönder</span>
               </button>
             </form>
           </div>
