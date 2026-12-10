@@ -22,6 +22,8 @@ export const routes: Routes = [
       { path: 'okullar', title: 'Okullar ve Sınıflar', loadComponent: () => import('./pages/schools/schools').then((m) => m.Schools) },
       { path: 'soru-havuzu', title: 'Soru Havuzu', loadComponent: () => import('./pages/pool/pool').then((m) => m.Pool) },
       { path: 'onay', title: 'Soru Onayı', loadComponent: () => import('./pages/review/review').then((m) => m.Review) },
+      { path: 'destek', title: 'Canlı Destek', loadComponent: () => import('./pages/support/support').then((m) => m.Support) },
+      { path: 'destek/:id', title: 'Canlı Destek', loadComponent: () => import('./pages/support/support').then((m) => m.Support) },
       { path: 'kayitlar', title: 'İşlem Kayıtları', loadComponent: () => import('./pages/audit/audit').then((m) => m.Audit) },
     ],
   },

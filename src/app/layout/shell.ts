@@ -6,6 +6,7 @@ import { AppVersionService } from '../core/app-version.service';
 import { ToastService } from '../core/toast.service';
 import { AuthService } from '../core/auth.service';
 import { DataService } from '../core/data.service';
+import { SupportService } from '../core/support.service';
 import { ThemeService } from '../core/theme.service';
 import { Icon } from '../shared/icon';
 import { Avatar } from '../shared/ui';
@@ -29,6 +30,7 @@ interface NavItem {
 export class Shell {
   auth = inject(AuthService);
   data = inject(DataService);
+  support = inject(SupportService);
   theme = inject(ThemeService);
   private router = inject(Router);
   versions = inject(AppVersionService);
@@ -58,6 +60,7 @@ export class Shell {
       title: 'Genel',
       items: [
         { path: '/', label: 'Genel Bakış', icon: 'home', exact: true },
+        { path: '/destek', label: 'Canlı Destek', icon: 'chat', badge: () => this.support.pending() },
         { path: '/aktivite', label: 'Aktivite ve Kullanım', icon: 'pulse' },
         { path: '/buyume', label: 'Büyüme Analizi', icon: 'chart' },
       ],
@@ -122,7 +125,12 @@ export class Shell {
   constructor() {
     // Users feed the sidebar badge and global search.
     this.data.users.load();
-    this.router.events.pipe(filter((e) => e instanceof NavigationEnd)).subscribe(() => this.mobileOpen.set(false));
+    // Canlı destek: tüm panel sayfalarında yeni mesaj sesi, rozet ve sekme başlığı.
+    this.support.start();
+    this.router.events.pipe(filter((e) => e instanceof NavigationEnd)).subscribe(() => {
+      this.mobileOpen.set(false);
+      setTimeout(() => this.support.updateTitle(), 0);
+    });
   }
 
   open(u: AppUser) {
