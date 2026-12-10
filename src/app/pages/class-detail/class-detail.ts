@@ -87,20 +87,16 @@ export class ClassDetail {
   });
   weakTopics = computed(() => this.topics().slice(0, 8).map((t) => ({ label: `${t.subject} · ${t.label}`, value: t.rate })));
 
-  memberIds = computed(() => new Set(this.members().map((m) => m.uid)));
+  /** Only this class's members' tests and games are read (not the whole platform). */
+  readonly days = 30;
+  activity = signal<number[]>([]);
   daily = computed(() => {
-    const items = [
-      ...this.data.attempts.data().filter((a) => this.memberIds().has(a.userId)).map((a) => a.startedAt),
-      ...this.data.games.data().filter((g) => this.memberIds().has(g.userId)).map((g) => g.createdAt),
-    ];
-    return perDay(items, (x) => x, this.data.activityDays()).map((d) => ({ label: d.day.slice(8, 10) + '.' + d.day.slice(5, 7), value: d.count }));
+    return perDay(this.activity(), (x) => x, this.days).map((d) => ({ label: d.day.slice(8, 10) + '.' + d.day.slice(5, 7), value: d.count }));
   });
 
   constructor() {
     this.data.users.load();
     this.data.classes.load();
-    this.data.attempts.load();
-    this.data.games.load();
     effect(() => this.load(this.id()));
   }
 
@@ -118,6 +114,10 @@ export class ClassDetail {
       const subs: Record<string, Submission[]> = {};
       await Promise.all(assignments.map(async (a) => (subs[a.id] = await this.data.submissions(id, a.id).catch(() => []))));
       this.subs.set(subs);
+      const act = await this.data
+        .activityForUsers(members.map((m) => m.uid), Date.now() - this.days * DAY_MS)
+        .catch((e) => (console.warn(e), { attempts: [], games: [] }));
+      this.activity.set([...act.attempts.map((a) => a.startedAt), ...act.games.map((g) => g.createdAt)]);
     } catch (e: any) {
       this.toast.error('Sınıf yüklenemedi: ' + (e?.message ?? ''));
     } finally {

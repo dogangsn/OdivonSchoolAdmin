@@ -254,12 +254,10 @@ export class Growth {
 
   constructor() {
     this.data.users.load();
-    // Cohorts need ~2 months of activity.
-    if (this.data.activityDays() < 60) this.data.setActivityDays(90);
-    else {
-      this.data.attempts.load();
-      this.data.games.load();
-    }
+    // Activity is not widened here (each test/game is a read): the page uses
+    // the window already chosen on Aktivite, 7 days unless the admin picked more.
+    this.data.attempts.load();
+    this.data.games.load();
   }
 
   cellBg(v: number | null) {

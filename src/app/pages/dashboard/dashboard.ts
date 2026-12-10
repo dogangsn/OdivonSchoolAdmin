@@ -67,18 +67,24 @@ export class Dashboard {
     }))
   );
 
-  /** Tests and games of the last 30 days (more is loaded for the comparison). */
-  attempts30 = computed(() => this.data.attempts.data().filter((a) => a.startedAt >= this.now - 30 * DAY_MS));
-  games30 = computed(() => this.data.games.data().filter((g) => g.createdAt >= this.now - 30 * DAY_MS));
-
-  tests = computed(() => perDay(this.data.attempts.data(), (a) => a.startedAt, 30, this.now).map((d) => ({ label: short(d.day), value: d.count })));
-  games = computed(() => perDay(this.data.games.data(), (g) => g.createdAt, 30, this.now).map((d) => ({ label: short(d.day), value: d.count })));
-  totalTests = computed(() => this.attempts30().length);
-  totalGames = computed(() => this.games30().length);
+  /**
+   * Tests and games come from aggregation queries (counts and sums), not from
+   * the documents themselves, so the overview costs ~70 reads however busy
+   * the platform is. See DataService.overview.
+   */
+  ov = computed(() => this.data.overview.data());
+  private dayChart = (l: { day: number; count: number }[] | undefined) =>
+    (l ?? []).map((d) => {
+      const x = new Date(d.day);
+      return { label: String(x.getDate()).padStart(2, '0') + '.' + String(x.getMonth() + 1).padStart(2, '0'), value: d.count };
+    });
+  tests = computed(() => this.dayChart(this.ov()?.testsDaily));
+  games = computed(() => this.dayChart(this.ov()?.gamesDaily));
+  totalTests = computed(() => this.ov()?.cur.tests ?? 0);
+  totalGames = computed(() => this.ov()?.cur.games ?? 0);
   avgSuccess = computed(() => {
-    const a = this.attempts30();
-    const total = a.reduce((s, x) => s + x.totalCount, 0);
-    return total ? Math.round((a.reduce((s, x) => s + x.correctCount, 0) / total) * 100) : 0;
+    const c = this.ov()?.cur;
+    return c?.questions ? Math.round((c.correct / c.questions) * 100) : 0;
   });
 
   planSegments = computed(() => [
@@ -105,11 +111,7 @@ export class Dashboard {
     ).sort((a, b) => Number(a.key) - Number(b.key));
     return rows.map((r) => ({ label: r.key + '. sınıf', value: r.count }));
   });
-  topSubjects = computed(() =>
-    countBy(this.attempts30(), (a) => a.subject)
-      .slice(0, 6)
-      .map((r) => ({ label: r.key, value: r.count }))
-  );
+  topSubjects = computed(() => (this.ov()?.bySubject ?? []).slice(0, 6));
 
   // ---- Period comparison: last 30 days vs the 30 days before ----
 
@@ -118,35 +120,31 @@ export class Dashboard {
     const inCur = (t?: number) => !!t && t > now - 30 * DAY_MS && t <= now;
     const inPrev = (t?: number) => !!t && t > now - 60 * DAY_MS && t <= now - 30 * DAY_MS;
     const users = this.data.users.data().filter((u) => u.role !== 'admin');
-    const att = this.data.attempts.data();
-    const gms = this.data.games.data();
     const pays = this.successPayments();
-    const side = (inP: (t?: number) => boolean) => {
-      const a = att.filter((x) => inP(x.startedAt));
-      const g = gms.filter((x) => inP(x.createdAt));
-      const q = a.reduce((s, x) => s + x.totalCount, 0);
-      const c = a.reduce((s, x) => s + x.correctCount, 0);
-      const learners = new Set([...a.map((x) => x.userId), ...g.map((x) => x.userId)]).size;
+    const empty = { tests: 0, questions: 0, correct: 0, games: 0 };
+    const side = (inP: (t?: number) => boolean, act = empty) => {
+      const q = act.questions;
+      const c = act.correct;
       const p = pays.filter((x) => inP(x.paidAt ?? x.createdAt));
       const rev = p.reduce((s, x) => s + (x.totalAmount ?? x.amount), 0);
       return {
         signups: users.filter((u) => inP(u.createdAt)).length,
         students: users.filter((u) => isStudent(u) && inP(u.createdAt)).length,
         teachers: users.filter((u) => u.role === 'teacher' && inP(u.createdAt)).length,
-        learners,
-        tests: a.length,
-        games: g.length,
+        tests: act.tests,
+        games: act.games,
         questions: q,
         success: q ? Math.round((c / q) * 100) : 0,
-        perLearner: learners ? Math.round(((a.length + g.length) / learners) * 10) / 10 : 0,
+        perTest: act.tests ? Math.round((q / act.tests) * 10) / 10 : 0,
         payments: p.length,
         revenue: rev,
         basket: p.length ? Math.round(rev / p.length) : 0,
         newSubs: users.filter((u) => inP(u.subscriptionStartedAt)).length,
       };
     };
-    const cur = side(inCur);
-    const prev = side(inPrev);
+    const ov = this.ov();
+    const cur = side(inCur, ov?.cur);
+    const prev = side(inPrev, ov?.prev);
     const row = (label: string, k: keyof typeof cur, fmt: (n: number) => string = (n) => n.toLocaleString('tr-TR'), pts = false) => ({
       label,
       cur: fmt(cur[k]),
@@ -159,12 +157,11 @@ export class Dashboard {
       row('Yeni kayıt', 'signups'),
       row('  Öğrenci', 'students'),
       row('  Öğretmen', 'teachers'),
-      row('Aktif öğrenen (test/oyun)', 'learners'),
       row('Biten test', 'tests'),
       row('Oynanan oyun', 'games'),
       row('Çözülen soru', 'questions'),
       row('Ortalama başarı', 'success', pct, true),
-      row('Öğrenen başına etkinlik', 'perLearner', (n) => n.toLocaleString('tr-TR')),
+      row('Test başına soru', 'perTest', (n) => n.toLocaleString('tr-TR')),
       row('Yeni abonelik', 'newSubs'),
       row('Başarılı ödeme', 'payments'),
       row('Tahsilat', 'revenue', tl),
@@ -338,12 +335,8 @@ export class Dashboard {
     this.data.users.load();
     this.data.payments.load();
     this.data.events.load();
-    // The period comparison needs 60 days of activity.
-    if (this.data.activityDays() < 60) this.data.setActivityDays(60);
-    else {
-      this.data.attempts.load();
-      this.data.games.load();
-    }
+    // Activity numbers: aggregation queries only, no test/game documents.
+    this.data.overview.load();
   }
 
   refresh() {
@@ -351,8 +344,7 @@ export class Dashboard {
     this.data.users.load(true);
     this.data.payments.load(true);
     this.data.events.load(true);
-    this.data.attempts.load(true);
-    this.data.games.load(true);
+    this.data.overview.load(true);
   }
 
   name(u: AppUser) {

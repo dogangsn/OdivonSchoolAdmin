@@ -23,7 +23,7 @@ const TYPE_LABELS: Record<SubscriptionEvent['type'], string> = {
   selector: 'app-audit',
   imports: [RouterLink, Icon, Badge, Empty, PageHeader],
   template: `
-    <app-page-header title="İşlem Kayıtları" subtitle="Panelden ve ödeme sisteminden yapılan tüm abonelik/hesap değişiklikleri (son 500)">
+    <app-page-header title="İşlem Kayıtları" subtitle="Panelden ve ödeme sisteminden yapılan tüm abonelik/hesap değişiklikleri (en yeni kayıtlar, sayfa sayfa)">
       <button class="btn-ghost" (click)="data.events.load(true)" [disabled]="data.events.loading()">
         <app-icon name="refresh" size="w-4 h-4" [class.animate-spin]="data.events.loading()" /> Yenile
       </button>
@@ -62,6 +62,11 @@ const TYPE_LABELS: Record<SubscriptionEvent['type'], string> = {
           </tbody>
         </table>
       </div>
+      @if (!data.eventsDone()) {
+        <div class="p-4 border-t border-slate-100 dark:border-slate-800 text-center">
+          <button class="btn-ghost btn-sm" (click)="more()" [disabled]="loadingMore()">{{ loadingMore() ? 'Yükleniyor…' : 'Daha eski ' + data.eventsPage + ' kaydı yükle' }}</button>
+        </div>
+      }
     </div>
   `,
 })
@@ -80,8 +85,19 @@ export class Audit {
       .filter((e) => (this.type() === 'all' || e.type === this.type()) && (!q || `${e.email} ${e.summary} ${e.byName}`.toLocaleLowerCase('tr').includes(q)));
   });
 
+  loadingMore = signal(false);
+
   constructor() {
     this.data.events.load();
+  }
+
+  async more() {
+    this.loadingMore.set(true);
+    try {
+      await this.data.moreEvents();
+    } finally {
+      this.loadingMore.set(false);
+    }
   }
 
   label(k: string): string {

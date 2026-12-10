@@ -4,7 +4,8 @@ import { DataService } from '../../core/data.service';
 import { ago, countBy, downloadCsv, fmtDate, perDay, toCsv } from '../../core/metrics';
 import { DAY_MS, PLANS, effectivePlan } from '../../models/subscription';
 import { AppUser } from '../../models/user';
-import { GAME_LABELS, schoolKey } from '../../models/activity';
+import { GAME_LABELS, GameResult, schoolKey } from '../../models/activity';
+import { TestAttempt } from '../../models/test-attempt';
 import { Icon } from '../../shared/icon';
 import { Avatar, Badge, Empty, Kpi } from '../../shared/ui';
 import { HBars, LineChart } from '../../shared/charts';
@@ -61,8 +62,11 @@ export class SchoolDetail {
   });
   studentIds = computed(() => new Set(this.studentClasses().keys()));
 
-  attempts = computed(() => this.data.attempts.data().filter((a) => this.studentIds().has(a.userId)));
-  games = computed(() => this.data.games.data().filter((g) => this.studentIds().has(g.userId)));
+  /** Only this school's students' tests and games are read, for the last `days` days. */
+  readonly days = 30;
+  attempts = signal<TestAttempt[]>([]);
+  games = signal<GameResult[]>([]);
+  loadingActivity = signal(false);
 
   students = computed<StudentRow[]>(() => {
     const rows = new Map<string, StudentRow>();
@@ -103,8 +107,8 @@ export class SchoolDetail {
   inactive = computed(() => this.students().filter((s) => !s.lastAt || Date.now() - s.lastAt > 14 * DAY_MS));
 
   short = (k: string) => k.slice(8, 10) + '.' + k.slice(5, 7);
-  dailyTests = computed(() => perDay(this.attempts(), (a) => a.startedAt, this.data.activityDays()).map((d) => ({ label: this.short(d.day), value: d.count })));
-  dailyGames = computed(() => perDay(this.games(), (g) => g.createdAt, this.data.activityDays()).map((d) => ({ label: this.short(d.day), value: d.count })));
+  dailyTests = computed(() => perDay(this.attempts(), (a) => a.startedAt, this.days).map((d) => ({ label: this.short(d.day), value: d.count })));
+  dailyGames = computed(() => perDay(this.games(), (g) => g.createdAt, this.days).map((d) => ({ label: this.short(d.day), value: d.count })));
   subjects = computed(() => {
     const m = new Map<string, { c: number; t: number }>();
     for (const a of this.attempts()) {
@@ -135,8 +139,6 @@ export class SchoolDetail {
 
   constructor() {
     this.data.users.load();
-    this.data.attempts.load();
-    this.data.games.load();
     this.data.classes.load();
     effect(() => {
       const cls = this.classes();
@@ -162,6 +164,25 @@ export class SchoolDetail {
     );
     this.members.set(out);
     this.loadingMembers.set(false);
+    await this.loadActivity();
+  }
+
+  private activityKey = '';
+  private async loadActivity() {
+    const uids = [...this.studentIds()].sort();
+    const key = uids.join(',');
+    if (!uids.length || key === this.activityKey) return;
+    this.activityKey = key;
+    this.loadingActivity.set(true);
+    try {
+      const act = await this.data.activityForUsers(uids, Date.now() - this.days * DAY_MS);
+      this.attempts.set(act.attempts);
+      this.games.set(act.games);
+    } catch (e) {
+      console.warn(e);
+    } finally {
+      this.loadingActivity.set(false);
+    }
   }
 
   exportCsv() {

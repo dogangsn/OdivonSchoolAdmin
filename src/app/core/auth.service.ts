@@ -1,4 +1,5 @@
 import { Injectable, inject, signal } from '@angular/core';
+import { idbClear } from './idb-cache';
 import { Auth, User, onAuthStateChanged, signInWithEmailAndPassword, signOut } from '@angular/fire/auth';
 import { Firestore, doc, getDoc, updateDoc } from '@angular/fire/firestore';
 import { AppUser } from '../models/user';
@@ -103,7 +104,9 @@ export class AuthService {
     return this.state();
   }
 
-  signOut() {
+  async signOut() {
+    // Cached lists (users, payments…) must not outlive the session on this browser.
+    await idbClear();
     return signOut(this.auth);
   }
 }

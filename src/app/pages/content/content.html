@@ -4,7 +4,7 @@
     @for (l of levels; track l) { <option [value]="l">{{ levelLabels[l] }}</option> }
   </select>
   <div class="seg">
-    @for (d of [30, 90]; track d) { <button [class.on]="data.activityDays() === d" (click)="data.setActivityDays(d)">{{ d }} gün</button> }
+    @for (d of [7, 30, 90]; track d) { <button [class.on]="data.activityDays() === d" (click)="data.setActivityDays(d)">{{ d }} gün</button> }
   </div>
   <button class="btn-primary" (click)="exportCsv()"><app-icon name="download" size="w-4 h-4" /> CSV</button>
 </app-page-header>

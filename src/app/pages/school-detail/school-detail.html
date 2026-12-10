@@ -7,7 +7,7 @@
     <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-indigo-500 to-purple-600 text-white flex items-center justify-center shadow-lg shadow-indigo-500/30"><app-icon name="school" size="w-8 h-8" /></div>
     <div class="flex-1">
       <h1 class="text-2xl font-black text-slate-900 dark:text-white tracking-tight">{{ name() }}</h1>
-      <div class="text-sm text-slate-500 mt-1">{{ teachers().length }} öğretmen · {{ classes().length }} sınıf · {{ students().length }} öğrenci · son {{ data.activityDays() }} günün aktivitesi</div>
+      <div class="text-sm text-slate-500 mt-1">{{ teachers().length }} öğretmen · {{ classes().length }} sınıf · {{ students().length }} öğrenci · son {{ days }} günün aktivitesi</div>
     </div>
     <button class="btn-primary" (click)="exportCsv()"><app-icon name="download" size="w-4 h-4" /> Öğrencileri CSV indir</button>
   </div>
@@ -19,7 +19,7 @@
   <div class="grid grid-cols-2 xl:grid-cols-5 gap-4">
     <app-kpi label="Öğrenci" [value]="loadingMembers() ? '…' : students().length" icon="users" tone="indigo" [hint]="classes().length + ' sınıfta'" />
     <app-kpi label="Aktif (7g)" [value]="active7()" icon="pulse" tone="emerald" [hint]="'Öğrencilerin %' + activeShare() + '\'i'" />
-    <app-kpi label="Test / oyun" [value]="attempts().length + ' / ' + games().length" icon="doc" tone="sky" [hint]="'Son ' + data.activityDays() + ' gün'" />
+    <app-kpi label="Test / oyun" [value]="attempts().length + ' / ' + games().length" icon="doc" tone="sky" [hint]="'Son ' + days + ' gün'" />
     <app-kpi label="Başarı" [value]="'%' + successRate()" icon="check" tone="amber" hint="Doğru / toplam soru" />
     <app-kpi label="Premium öğrenci" [value]="paying()" icon="card" tone="purple" [hint]="inactive().length + ' öğrenci 14+ gündür pasif'" />
   </div>

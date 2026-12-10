@@ -4,10 +4,16 @@
       <button [class.on]="days() === d" (click)="setDays(d)">{{ d }} gün</button>
     }
   </div>
-  <button class="btn-ghost" (click)="setDays(days())" [disabled]="loading()">
+  <button class="btn-ghost" (click)="data.setActivityDays(days(), true)" [disabled]="loading()">
     <app-icon name="refresh" size="w-4 h-4" [class.animate-spin]="loading()" /> Yenile
   </button>
 </app-page-header>
+
+@if (data.activityCapped()) {
+  <div class="card px-4 py-3 mb-5 text-xs font-semibold text-amber-700 dark:text-amber-300 ring-1 ring-amber-200/70 dark:ring-amber-500/20">
+    Okuma maliyetini sınırlamak için en yeni {{ data.activityLimit }} kayıt yüklendi; daha eski kayıtlar bu görünüme dahil değil. Daha kısa bir dönem seçin.
+  </div>
+}
 
 @if (data.attempts.error() || data.games.error()) {
   <div class="mb-5 p-4 rounded-2xl border border-amber-200 bg-amber-50 text-amber-800 text-sm font-semibold dark:bg-amber-950/40 dark:border-amber-900 dark:text-amber-300">
