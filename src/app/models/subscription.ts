@@ -11,7 +11,7 @@ import type { AppUser } from './user';
 export type PlanId = 'free' | 'pro' | 'vip';
 export type BillingPeriod = 'monthly' | 'yearly';
 export type SubscriptionStatusValue = AppUser['subscriptionStatus'];
-export type SubscriptionSource = 'manual' | 'iyzico' | 'paytr' | 'stripe';
+export type SubscriptionSource = 'manual' | 'iyzico' | 'paytr' | 'stripe' | 'referral';
 
 export interface PlanInfo {
   id: PlanId;

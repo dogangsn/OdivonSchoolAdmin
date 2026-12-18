@@ -69,7 +69,7 @@ export class Subscriptions {
     { label: 'Yıllık', value: this.active().filter((u) => u.subscriptionPeriod === 'yearly').length, color: '#10b981' },
   ]);
   sources = computed(() =>
-    countBy(this.active(), (u) => (u.subscriptionSource === 'paytr' ? 'PayTR' : u.subscriptionSource ? u.subscriptionSource : 'Elle (yönetici)')).map(
+    countBy(this.active(), (u) => (u.subscriptionSource === 'paytr' ? 'PayTR' : u.subscriptionSource === 'referral' ? 'Davet ödülü' : u.subscriptionSource ? u.subscriptionSource : 'Elle (yönetici)')).map(
       (r) => ({ label: r.key, value: r.count })
     )
   );
