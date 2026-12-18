@@ -21,6 +21,7 @@ import { AppUser, UserRole, isStudentAccountEmail, roleLabel } from '../../model
 import { LEVEL_LABELS } from '../../models/test-category';
 import { TestAttempt } from '../../models/test-attempt';
 import { GAME_LABELS, GameResult, PAYMENT_STATUS_LABELS, Payment, schoolKey } from '../../models/activity';
+import { DUEL_MODE_LABELS, DUEL_OUTCOME_LABELS, DuelHistoryEntry, DuelStats } from '../../models/duel';
 import { Icon } from '../../shared/icon';
 import { Avatar, Badge, Empty, Kpi } from '../../shared/ui';
 import { BarChart, HBars } from '../../shared/charts';
@@ -72,7 +73,11 @@ export class UserDetail {
   note = signal<AdminNote | null>(null);
   noteDraft = signal('');
   busy = signal(false);
-  tab = signal<'overview' | 'tests' | 'games' | 'payments' | 'history'>('overview');
+  duel = signal<DuelStats | null>(null);
+  duels = signal<DuelHistoryEntry[]>([]);
+  readonly duelModes = DUEL_MODE_LABELS;
+  readonly duelOutcomes = DUEL_OUTCOME_LABELS;
+  tab = signal<'overview' | 'tests' | 'games' | 'duels' | 'payments' | 'history'>('overview');
 
   isSelf = computed(() => this.auth.currentUser?.uid === this.uid());
   status = computed(() => effectiveStatus(this.user()));
@@ -133,6 +138,18 @@ export class UserDetail {
     return all.filter((c) => ids.has(c.id));
   });
 
+  duelWinRate = computed(() => {
+    const d = this.duel();
+    return d?.played ? Math.round(((d.wins ?? 0) / d.played) * 100) : 0;
+  });
+  duelAccuracy = computed(() => {
+    const d = this.duel();
+    return d?.answered ? Math.round(((d.correct ?? 0) / d.answered) * 100) : 0;
+  });
+  outcomeTone(o: DuelHistoryEntry['outcome']) {
+    return o === 'win' ? 'emerald' : o === 'draw' ? 'amber' : 'rose';
+  }
+
   paidTotal = computed(() => this.payments().filter((p) => p.status === 'success').reduce((s, p) => s + (p.totalAmount ?? p.amount), 0));
 
   constructor() {
@@ -156,13 +173,17 @@ export class UserDetail {
       this.loading.set(false);
     }
     const safe = <T>(p: Promise<T>, fb: T) => p.catch((e) => (console.warn(e), fb));
-    const [attempts, games, payments, events, note] = await Promise.all([
+    const [attempts, games, payments, events, note, duel, duels] = await Promise.all([
       safe(this.data.attemptsForUser(uid), []),
       safe(this.data.gamesForUser(uid), []),
       safe(this.data.paymentsForUser(uid), []),
       safe(this.data.eventsForUser(uid), []),
       safe(this.data.noteFor(uid), null),
+      safe(this.data.duelStatsFor(uid), null),
+      safe(this.data.duelHistoryFor(uid), []),
     ]);
+    this.duel.set(duel);
+    this.duels.set(duels);
     this.attempts.set(attempts);
     this.games.set(games);
     this.payments.set(payments);

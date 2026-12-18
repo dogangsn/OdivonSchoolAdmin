@@ -32,6 +32,7 @@ import { Assignment, ClassProgress, Classroom, GameResult, Payment, Submission }
 import { DAY_MS } from '../models/subscription';
 import { idbClear, idbSet, idbGet } from './idb-cache';
 import { Announcement } from '../models/announcement';
+import { DuelHistoryEntry, DuelStats } from '../models/duel';
 import { environment } from '../../environments/environment';
 
 export interface AdminNote {
@@ -277,6 +278,26 @@ export class DataService {
     this.uid
   );
 
+  /**
+   * Düello oyuncuları (duelStats, oyuncu başına tek belge; Worker yazar).
+   * En çok oynayan 500 oyuncu okunur ve 15 dk tarayıcıda tutulur.
+   */
+  readonly duelLimit = 500;
+  duelStats = new Cache<{ players: DuelStats[]; total: number }>(
+    { players: [], total: 0 },
+    async () => {
+      const ref = collection(this.fs, 'duelStats');
+      const [snap, total] = await Promise.all([
+        getDocs(query(ref, orderBy('played', 'desc'), limit(this.duelLimit))),
+        getCountFromServer(query(ref, where('played', '>', 0))).then((c) => c.data().count).catch(() => 0),
+      ]);
+      const players = snap.docs.map((d) => ({ ...(d.data() as DuelStats), uid: d.id }));
+      return { players, total: Math.max(total, players.length) };
+    },
+    { persist: { key: 'duelStats', ttlMs: 15 * 60_000 } },
+    this.uid
+  );
+
   /** Changes the activity window; reloads only when it actually changed. */
   setActivityDays(days: number, force = false) {
     if (!force && days === this.activityDays() && this.attempts.at() !== null) return Promise.resolve([this.attempts.data(), this.games.data()]);
@@ -422,6 +443,17 @@ export class DataService {
       console.warn(`[index eksik] ${col}: ${field} sıralaması için bileşik indeks deploy edilmeli`, e);
       return (await getDocs(query(ref, filter, limit(max)))).docs;
     }
+  }
+
+  async duelStatsFor(uid: string): Promise<DuelStats | null> {
+    const snap = await getDoc(doc(this.fs, `duelStats/${uid}`));
+    return snap.exists() ? ({ ...(snap.data() as DuelStats), uid }) : null;
+  }
+
+  /** Son 50 düello (tek alan sıralaması, bileşik indeks gerekmez). */
+  async duelHistoryFor(uid: string): Promise<DuelHistoryEntry[]> {
+    const snap = await getDocs(query(collection(this.fs, `users/${uid}/duelHistory`), orderBy('at', 'desc'), limit(50)));
+    return snap.docs.map((d) => ({ ...(d.data() as DuelHistoryEntry), matchId: d.id }));
   }
 
   async noteFor(uid: string): Promise<AdminNote | null> {

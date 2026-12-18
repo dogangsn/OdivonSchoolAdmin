@@ -1,0 +1,117 @@
+<app-page-header title="Düello" subtitle="Canlı düello oyuncuları, sonuçlar ve haftalık lig · sayaçları sunucu tutar">
+  <button class="btn-ghost" (click)="refresh()" [disabled]="data.duelStats.loading()">
+    <app-icon name="refresh" size="w-4 h-4" [class.animate-spin]="data.duelStats.loading()" /> Yenile
+  </button>
+  <button class="btn-primary" (click)="exportCsv()" [disabled]="!rows().length"><app-icon name="download" size="w-4 h-4" /> CSV</button>
+</app-page-header>
+
+@if (data.duelStats.error(); as err) {
+  <div class="card p-4 mb-5 text-sm text-rose-600 dark:text-rose-300">Düello verileri yüklenemedi: {{ err }}</div>
+}
+
+<div class="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-5">
+  <app-kpi label="Düello oynayan" [value]="data.duelStats.data().total.toLocaleString('tr-TR')" icon="users" tone="indigo"
+    [hint]="capped() ? 'En çok oynayan ' + all().length + ' oyuncu listeleniyor' : 'En az bir düellosu biten'" />
+  <app-kpi label="Toplam katılım" [value]="played().toLocaleString('tr-TR')" icon="game" tone="sky"
+    [hint]="wins().toLocaleString('tr-TR') + ' galibiyet · ' + draws().toLocaleString('tr-TR') + ' beraberlik'" />
+  <app-kpi label="Doğruluk" [value]="'%' + accuracy()" icon="check" tone="emerald" [hint]="answered().toLocaleString('tr-TR') + ' soru cevaplandı'" />
+  <app-kpi label="Bu hafta aktif" [value]="weekActive().toLocaleString('tr-TR')" icon="fire" tone="amber"
+    [hint]="'Bugün ' + todayPlayers() + ' oyuncu · ' + todayStarts() + ' başlangıç'" />
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-5 mt-5">
+  <div class="card p-6">
+    <div class="card-title">Sonuçlar</div>
+    <div class="card-sub mb-5">Oyuncu başına maç sonuçları</div>
+    <app-donut [segments]="outcomes()" caption="Katılım" />
+    @if (atLimit()) {
+      <div class="text-xs text-slate-500 dark:text-slate-400 mt-4">Bugün {{ atLimit() }} oyuncu günlük {{ freeDaily }} düello hakkını doldurdu (ücretsiz hesaplar).</div>
+    }
+  </div>
+  <div class="card p-6">
+    <div class="card-title">Haftalık lig</div>
+    <div class="card-sub mb-5">Bu haftanın ilk 10'u · puan</div>
+    <app-hbars [data]="league()" color="#f59e0b" />
+  </div>
+  <div class="card p-6">
+    <div class="card-title">Sınıfa göre</div>
+    <div class="card-sub mb-5">Toplam katılım</div>
+    <app-hbars [data]="byGrade()" color="#6366f1" />
+  </div>
+</div>
+
+<div class="card mt-5 overflow-hidden">
+  <div class="p-4 flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800">
+    <div>
+      <div class="card-title">Oyuncular</div>
+      <div class="card-sub">{{ rows().length }} oyuncu{{ data.duelStats.fromCache() ? ' · tarayıcıdaki kopya, en fazla 15 dk eski' : '' }}</div>
+    </div>
+    <div class="flex flex-wrap items-center gap-2">
+      <div class="seg">
+        <button [class.on]="scope() === 'all'" (click)="scope.set('all')">Tümü</button>
+        <button [class.on]="scope() === 'week'" (click)="scope.set('week')">Bu hafta</button>
+        <button [class.on]="scope() === 'today'" (click)="scope.set('today')">Bugün</button>
+      </div>
+      <input class="input !w-56 !py-2" placeholder="Ad, e-posta, okul ara" [value]="search()" (input)="search.set($any($event.target).value)" />
+    </div>
+  </div>
+  <div class="overflow-x-auto custom-scroll">
+    <table class="data">
+      <thead>
+        <tr>
+          <th>Oyuncu</th>
+          <th><button class="cursor-pointer uppercase" (click)="sortBy('played')">Oynanan {{ arrow('played') }}</button></th>
+          <th><button class="cursor-pointer uppercase" (click)="sortBy('wins')">G / B / M {{ arrow('wins') }}</button></th>
+          <th><button class="cursor-pointer uppercase" (click)="sortBy('winRate')">Kazanma {{ arrow('winRate') }}</button></th>
+          <th><button class="cursor-pointer uppercase" (click)="sortBy('accuracy')">Doğruluk {{ arrow('accuracy') }}</button></th>
+          <th><button class="cursor-pointer uppercase" (click)="sortBy('bestStreak')">Seri {{ arrow('bestStreak') }}</button></th>
+          <th><button class="cursor-pointer uppercase" (click)="sortBy('weekPoints')">Hafta puanı {{ arrow('weekPoints') }}</button></th>
+          <th>Bugün</th>
+          <th><button class="cursor-pointer uppercase" (click)="sortBy('updatedAt')">Son düello {{ arrow('updatedAt') }}</button></th>
+        </tr>
+      </thead>
+      <tbody>
+        @if (data.duelStats.loading() && !data.duelStats.at()) {
+          @for (i of [1, 2, 3, 4, 5]; track i) {
+            <tr><td colspan="9"><div class="skeleton h-8"></div></td></tr>
+          }
+        }
+        @for (p of rows().slice(0, 300); track p.uid) {
+          <tr>
+            <td>
+              <a [routerLink]="['/kullanicilar', p.uid]" class="flex items-center gap-3 min-w-[200px]">
+                <app-avatar [name]="nameOf(p)" [size]="34" />
+                <div class="min-w-0">
+                  <div class="font-bold text-slate-900 dark:text-white truncate">{{ nameOf(p) }}</div>
+                  <div class="text-xs text-slate-500 truncate">{{ gradeOf(p.user) || (p.user?.school ?? '—') }}</div>
+                </div>
+              </a>
+            </td>
+            <td class="font-black tabular-nums">{{ p.played }}</td>
+            <td class="text-xs whitespace-nowrap tabular-nums">
+              <span class="text-emerald-600 font-bold">{{ p.wins }}</span> /
+              <span class="text-amber-600 font-bold">{{ p.draws }}</span> /
+              <span class="text-rose-500 font-bold">{{ p.losses }}</span>
+            </td>
+            <td class="font-black" [class]="rateCls(p.winRate)">%{{ p.winRate }}</td>
+            <td class="font-bold" [class]="rateCls(p.accuracy)">%{{ p.accuracy }}<div class="text-[11px] font-medium text-slate-400">{{ p.correct ?? 0 }}/{{ p.answered ?? 0 }}</div></td>
+            <td class="text-xs whitespace-nowrap">
+              @if (p.streak) { <span class="text-amber-600 font-bold">🔥{{ p.streak }}</span> · }
+              en iyi {{ p.bestStreak ?? 0 }}
+            </td>
+            <td class="font-bold tabular-nums">{{ p.thisWeek ? (p.weekPoints ?? 0) : 0 }}@if (p.thisWeek && p.weekWins) {<span class="text-[11px] text-slate-400 font-medium"> · {{ p.weekWins }}G</span>}</td>
+            <td class="text-xs whitespace-nowrap" [class]="p.today >= freeDaily ? 'text-rose-500 font-bold' : ''">{{ p.today || '—' }}</td>
+            <td class="text-xs whitespace-nowrap text-slate-500">{{ ago(p.updatedAt) }}</td>
+          </tr>
+        } @empty {
+          @if (!data.duelStats.loading()) {
+            <tr><td colspan="9"><app-empty icon="game" title="Düello verisi yok" text="Henüz biten bir düello yok ya da filtreye uyan oyuncu bulunamadı." /></td></tr>
+          }
+        }
+      </tbody>
+    </table>
+  </div>
+  @if (rows().length > 300) {
+    <div class="p-3 text-xs text-slate-500 text-center border-t border-slate-100 dark:border-slate-800">İlk 300 oyuncu gösteriliyor; tamamı CSV'de.</div>
+  }
+</div>

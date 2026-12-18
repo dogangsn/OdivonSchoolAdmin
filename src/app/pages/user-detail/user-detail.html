@@ -61,6 +61,7 @@
           { k: 'overview', l: 'Özet' },
           { k: 'tests', l: 'Testler (' + attempts().length + ')' },
           { k: 'games', l: 'Oyunlar (' + games().length + ')' },
+          { k: 'duels', l: 'Düello (' + (duel()?.played ?? duels().length) + ')' },
           { k: 'payments', l: 'Ödemeler (' + payments().length + ')' },
           { k: 'history', l: 'Geçmiş (' + events().length + ')' }
         ]; track t.k) {
@@ -135,6 +136,47 @@
                     </tr>
                   } @empty {
                     <tr><td colspan="6"><app-empty icon="game" title="Oyun yok" /></td></tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </div>
+        }
+        @case ('duels') {
+          @if (duel(); as d) {
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
+              <app-kpi label="Oynanan" [value]="d.played ?? 0" icon="game" tone="sky" [hint]="(d.wins ?? 0) + 'G · ' + (d.draws ?? 0) + 'B · ' + (d.losses ?? 0) + 'M'" />
+              <app-kpi label="Kazanma" [value]="'%' + duelWinRate()" icon="fire" tone="amber" [hint]="'Seri ' + (d.streak ?? 0) + ' · en iyi ' + (d.bestStreak ?? 0)" />
+              <app-kpi label="Doğruluk" [value]="'%' + duelAccuracy()" icon="check" tone="emerald" [hint]="(d.correct ?? 0) + ' / ' + (d.answered ?? 0) + ' soru'" />
+              <app-kpi label="Haftalık puan" [value]="d.weekPoints ?? 0" icon="chart" tone="purple" [hint]="(d.week || '—') + ' · ' + (d.weekWins ?? 0) + ' galibiyet'" />
+            </div>
+          }
+          <div class="card overflow-hidden">
+            <div class="overflow-x-auto custom-scroll">
+              <table class="data">
+                <thead><tr><th>Tarih</th><th>Düello</th><th>Rakipler</th><th>Doğru</th><th>Puan</th><th>Sıra</th><th>Sonuç</th></tr></thead>
+                <tbody>
+                  @for (h of duels(); track h.matchId) {
+                    <tr>
+                      <td class="text-xs whitespace-nowrap">{{ fmtDateTime(h.at) }}</td>
+                      <td><div class="font-semibold">{{ h.title }}</div><div class="text-[11px] text-slate-500 whitespace-nowrap">{{ h.subject }} · {{ duelModes[h.mode] || h.mode }}</div></td>
+                      <td class="text-xs">
+                        @for (o of h.players; track o.uid) {
+                          @if (o.uid !== uid()) {
+                            <a [routerLink]="['/kullanicilar', o.uid]" class="block hover:underline whitespace-nowrap">{{ o.place }}. {{ o.name }} <span class="text-slate-400">· {{ o.score }}</span></a>
+                          }
+                        }
+                      </td>
+                      <td class="text-xs">{{ h.myCorrect }} / {{ h.total }}</td>
+                      <td class="font-bold">{{ h.myScore }}</td>
+                      <td class="text-xs font-bold whitespace-nowrap">{{ h.place }} / {{ h.players.length }}</td>
+                      <td class="whitespace-nowrap">
+                        <app-badge [tone]="outcomeTone(h.outcome)">{{ duelOutcomes[h.outcome] }}</app-badge>
+                        @if (h.forfeit) { <div class="text-[11px] text-slate-400 mt-1">hükmen</div> }
+                      </td>
+                    </tr>
+                  } @empty {
+                    <tr><td colspan="7"><app-empty icon="game" title="Düello yok" /></td></tr>
                   }
                 </tbody>
               </table>
