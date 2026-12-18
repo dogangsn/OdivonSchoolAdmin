@@ -61,6 +61,7 @@ export class Shell {
       items: [
         { path: '/', label: 'Genel Bakış', icon: 'home', exact: true },
         { path: '/destek', label: 'Canlı Destek', icon: 'chat', badge: () => this.support.pending() },
+        { path: '/bildirimler', label: 'Bildirimler', icon: 'bell' },
         { path: '/aktivite', label: 'Aktivite ve Kullanım', icon: 'pulse' },
         { path: '/buyume', label: 'Büyüme Analizi', icon: 'chart' },
       ],
