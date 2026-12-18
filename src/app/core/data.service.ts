@@ -31,6 +31,8 @@ import { Question } from '../models/question';
 import { Assignment, ClassProgress, Classroom, GameResult, Payment, Submission } from '../models/activity';
 import { DAY_MS } from '../models/subscription';
 import { idbClear, idbSet, idbGet } from './idb-cache';
+import { Announcement } from '../models/announcement';
+import { environment } from '../../environments/environment';
 
 export interface AdminNote {
   text: string;
@@ -186,6 +188,46 @@ export class DataService {
     { persist: { key: 'payments', ttlMs: 15 * 60_000 } },
     this.uid
   );
+
+  /** Son duyurular (Bildirimler sayfası). */
+  announcements = new Cache<Announcement[]>([], async () => {
+    const snap = await getDocs(query(collection(this.fs, 'announcements'), orderBy('createdAt', 'desc'), limit(50)));
+    return snap.docs.map((d) => ({ ...(d.data() as Announcement), id: d.id }));
+  });
+
+  /**
+   * Duyuru yayınlar: zilde hemen görünür; `push` ise Worker tarayıcı
+   * bildirimini de gönderir (ana repo cloudflare/src/push.ts).
+   */
+  async publishAnnouncement(input: Omit<Announcement, 'id' | 'createdAt' | 'pushStatus'>, push: boolean): Promise<Announcement> {
+    const ref = doc(collection(this.fs, 'announcements'));
+    const data: Omit<Announcement, 'id'> = {
+      title: input.title,
+      body: input.body,
+      link: input.link || null,
+      audience: input.audience,
+      level: input.level || null,
+      grade: input.grade ?? null,
+      createdAt: Date.now(),
+      createdBy: input.createdBy ?? '',
+      pushStatus: push ? 'pending' : 'off',
+    };
+    await setDoc(ref, data);
+    const saved = { ...data, id: ref.id };
+    this.announcements.data.update((list) => [saved, ...list]);
+    if (push) this.kickPush();
+    return saved;
+  }
+
+  async deleteAnnouncement(id: string): Promise<void> {
+    await deleteDoc(doc(this.fs, `announcements/${id}`));
+    this.announcements.data.update((list) => list.filter((a) => a.id !== id));
+  }
+
+  /** Bekleyen bildirimleri hemen göndert; olmazsa Worker cron'u 15 dk içinde alır. */
+  kickPush(): void {
+    fetch(`${environment.appUrl}/api/bildirimTetikle`, { method: 'POST' }).catch(() => undefined);
+  }
 
   /** Newest events, one page; older pages come with `moreEvents()`. */
   readonly eventsPage = 100;
@@ -631,9 +673,14 @@ export class DataService {
         topic: cat.topic,
         count,
         createdAt: now,
+        // Öğrencilere tarayıcı bildirimi (Worker gönderir, öğrenci başına tek mesaj).
+        pushStatus: 'pending',
       });
     }
-    await batch.commit().catch((e) => console.warn('poolUpdates', e));
+    await batch
+      .commit()
+      .then(() => this.kickPush())
+      .catch((e) => console.warn('poolUpdates', e));
   }
 
   deleteQuestion(id: string) {

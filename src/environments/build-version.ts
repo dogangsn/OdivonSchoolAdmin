@@ -1,3 +1,3 @@
 // Bu dosya scripts/write-version.js tarafından üretilir, elle düzenlemeyin.
-export const APP_VERSION: string = '1.0.17';
-export const BUILD_ID: string = '20261210T072712-2fd6f0c';
+export const APP_VERSION: string = '1.0.20';
+export const BUILD_ID: string = '20261218T003927-4bd2ade';
