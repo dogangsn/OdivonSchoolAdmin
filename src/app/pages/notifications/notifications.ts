@@ -43,7 +43,7 @@ const LINKS: { value: string; label: string }[] = [
   template: `
     <app-page-header
       title="Bildirimler"
-      subtitle="Üyelere duyuru yayınla. Duyuru sitedeki zilde hemen görünür; tarayıcı bildirimini açmış kullanıcılara site kapalıyken de bildirim olarak gider. Onayladığın yeni sorular da ilgili sınıftaki öğrencilere otomatik bildirilir."
+      subtitle="Üyelere duyuru yayınla. Duyuru sitedeki ve mobil uygulamadaki zilde hemen görünür; bildirime izin veren telefonlara ve tarayıcılara uygulama/site kapalıyken de bildirim olarak gider. Onayladığın yeni sorular da ilgili sınıftaki öğrencilere otomatik bildirilir."
     >
       <button class="btn-ghost" (click)="data.announcements.load(true)" [disabled]="data.announcements.loading()">
         <app-icon name="refresh" size="w-4 h-4" [class.animate-spin]="data.announcements.loading()" /> Yenile
@@ -123,8 +123,8 @@ const LINKS: { value: string; label: string }[] = [
         <label class="flex items-start gap-2.5 text-sm cursor-pointer select-none">
           <input type="checkbox" class="mt-0.5" [checked]="push()" (change)="push.set($any($event.target).checked)" />
           <span>
-            <span class="font-bold text-slate-800 dark:text-slate-100">Tarayıcı bildirimi de gönder</span>
-            <span class="block text-xs text-slate-500">Kapalıysa yalnızca sitedeki zilde görünür.</span>
+            <span class="font-bold text-slate-800 dark:text-slate-100">Telefon ve tarayıcı bildirimi de gönder</span>
+            <span class="block text-xs text-slate-500">Kapalıysa yalnızca site ve uygulamadaki zilde görünür.</span>
           </span>
         </label>
 
@@ -244,7 +244,7 @@ export class Notifications {
   async publish() {
     if (!this.canPublish() || this.busy()) return;
     const target = this.targetLabel();
-    if (!confirm(`"${this.title().trim()}" duyurusu yayınlansın mı?\nKime: ${target}${this.push() ? '\nTarayıcı bildirimi de gidecek (geri alınamaz).' : ''}`)) return;
+    if (!confirm(`"${this.title().trim()}" duyurusu yayınlansın mı?\nKime: ${target}${this.push() ? '\nTelefon/tarayıcı bildirimi de gidecek (geri alınamaz).' : ''}`)) return;
     this.busy.set(true);
     try {
       await this.data.publishAnnouncement(
@@ -272,7 +272,7 @@ export class Notifications {
   }
 
   async remove(a: Announcement) {
-    if (!confirm(`"${a.title}" silinsin mi? Sitedeki zilden kalkar (gönderilmiş tarayıcı bildirimleri geri alınamaz).`)) return;
+    if (!confirm(`"${a.title}" silinsin mi? Site ve uygulamadaki zilden kalkar (gönderilmiş bildirimler geri alınamaz).`)) return;
     try {
       await this.data.deleteAnnouncement(a.id);
       this.toast.success('Duyuru silindi.');
