@@ -28,6 +28,7 @@
           @if (u.grade) { <span>🎒 {{ u.grade }}. sınıf</span> } @else if (u.gradeLevel) { <span>🎒 {{ levelLabels[u.gradeLevel] }}</span> }
           <span>Kayıt {{ fmtDate(u.createdAt) }}</span>
           <span>Son görülme {{ ago(u.lastSeenAt) }}</span>
+          @if (u.mobile; as m) { <span>📱 {{ m.platform === 'ios' ? 'iOS' : 'Android' }} {{ m.version }} · {{ ago(m.lastAt) }}</span> }
         </div>
       </div>
       <div class="flex gap-2">

@@ -11,4 +11,6 @@ export const environment = {
   },
   /** Ana uygulamanın adresi (kullanıcı profiline bağlantı vb.). */
   appUrl: 'https://school.odivon.com',
+  /** APK sürümlerinin yayınlandığı GitHub reposu (herkese açık). */
+  mobileRepo: 'dogangsn/OdivonSchoolMobile',
 };

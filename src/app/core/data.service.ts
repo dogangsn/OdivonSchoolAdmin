@@ -33,6 +33,7 @@ import { DAY_MS } from '../models/subscription';
 import { idbClear, idbSet, idbGet } from './idb-cache';
 import { Announcement } from '../models/announcement';
 import { DuelHistoryEntry, DuelStats } from '../models/duel';
+import { MobileActivity, MobileRelease, parseReleases } from '../models/mobile';
 import { environment } from '../../environments/environment';
 
 export interface AdminNote {
@@ -298,6 +299,52 @@ export class DataService {
     this.uid
   );
 
+  /** Mobil sayfasının dönemi (gün). Her gün iki sayım sorgusu demektir. */
+  mobileDays = signal(7);
+
+  /**
+   * Mobil uygulamada biten test ve oyunlar (belgede `client: 'mobile'`).
+   * Yalnızca sayım sorguları: belge okunmaz. client+tarih indeksi gerekir.
+   */
+  mobileActivity = new Cache<MobileActivity | null>(null, async () => {
+    const days = this.mobileDays();
+    const now = Date.now();
+    const mobile = where('client', '==', 'mobile');
+    const [tests, games] = await Promise.all([
+      this.dailyCounts('testAttempts', days, now, mobile),
+      this.dailyCounts('gameResults', days, now, mobile),
+    ]);
+    const from = tests[0].day;
+    const [allTests, allGames] = await Promise.all([
+      getCountFromServer(query(collection(this.fs, 'testAttempts'), where('startedAt', '>=', from), where('startedAt', '<=', now))),
+      getCountFromServer(query(collection(this.fs, 'gameResults'), where('createdAt', '>=', from), where('createdAt', '<=', now))),
+    ]);
+    return { tests, games, allTests: allTests.data().count, allGames: allGames.data().count };
+  });
+
+  setMobileDays(days: number) {
+    this.mobileDays.set(days);
+    return this.mobileActivity.load(true);
+  }
+
+  /** APK sürümleri ve indirme sayıları (GitHub, Firestore okuması yok). 1 saat saklanır. */
+  mobileReleases = new Cache<MobileRelease[]>(
+    [],
+    async () => {
+      const all: unknown[] = [];
+      for (let page = 1; page <= 5; page++) {
+        const res = await fetch(`https://api.github.com/repos/${environment.mobileRepo}/releases?per_page=100&page=${page}`);
+        if (!res.ok) throw new Error(`GitHub ${res.status}`);
+        const rows = (await res.json()) as unknown[];
+        all.push(...rows);
+        if (rows.length < 100) break;
+      }
+      return parseReleases(all);
+    },
+    { persist: { key: 'mobileReleases', ttlMs: 3600_000 } },
+    this.uid
+  );
+
   /** Changes the activity window; reloads only when it actually changed. */
   setActivityDays(days: number, force = false) {
     if (!force && days === this.activityDays() && this.attempts.at() !== null) return Promise.resolve([this.attempts.data(), this.games.data()]);
@@ -329,7 +376,7 @@ export class DataService {
   }
 
   /** Count of docs per day for the last `days` days (one count query per day). */
-  async dailyCounts(col: 'testAttempts' | 'gameResults', days: number, now = Date.now()): Promise<{ day: number; count: number }[]> {
+  async dailyCounts(col: 'testAttempts' | 'gameResults', days: number, now = Date.now(), ...extra: QueryConstraint[]): Promise<{ day: number; count: number }[]> {
     const field = col === 'testAttempts' ? 'startedAt' : 'createdAt';
     const end = new Date(now);
     end.setHours(0, 0, 0, 0);
@@ -337,7 +384,7 @@ export class DataService {
     return Promise.all(
       starts.map(async (start) => {
         const c = await getCountFromServer(
-          query(collection(this.fs, col), where(field, '>=', start), where(field, '<', start + DAY_MS))
+          query(collection(this.fs, col), ...extra, where(field, '>=', start), where(field, '<', start + DAY_MS))
         );
         return { day: start, count: c.data().count };
       })

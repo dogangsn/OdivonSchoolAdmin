@@ -1,6 +1,20 @@
 import type { EducationLevel } from './test-category';
 import type { BillingPeriod, PlanId, SubscriptionSource } from './subscription';
 
+/**
+ * users/{uid}.mobile: mobil uygulamanın (OdivonSchoolMobile) son açılışı.
+ * Uygulama en fazla 6 saatte bir (ya da sürüm değişince) yazar.
+ */
+export interface MobileUsage {
+  platform: 'android' | 'ios';
+  version: string; // app.json sürümü, ör. "0.31.0"
+  build: number; // APK derleme numarası; geliştirmede 0
+  firstAt: number;
+  lastAt: number;
+  /** Bu cihazda telefon bildirimi açık mı? */
+  push: boolean;
+}
+
 /** 'user' is the legacy student role (accounts created before roles existed). */
 export type UserRole = 'student' | 'teacher' | 'admin' | 'user';
 
@@ -30,6 +44,8 @@ export interface AppUser {
 
   /** Last time the app was opened (epoch ms, written at most every few hours). */
   lastSeenAt?: number;
+  /** Mobil uygulamayı hiç açmadıysa yok. */
+  mobile?: MobileUsage;
 
   // Teacher profile
   school?: string;

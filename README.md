@@ -13,6 +13,7 @@ Angular 20 (standalone + signals) · Tailwind CSS 4 · @angular/fire · Odivon t
 | --- | --- |
 | Genel Bakış | Kullanıcı, aktif kullanıcı, MRR, 30 günlük tahsilat; büyüme grafiği, plan/rol dağılımı, kullanım, uyarılar (deneme bitiyor, süresi geçmiş, onay bekleyen öğretmen), son kayıt/ödeme/işlemler |
 | Aktivite ve Kullanım | 7/30/90 gün: günlük aktif öğrenen, test ve oyun grafikleri, derse göre başarı, kademe, oyun türleri, gün × saat ısı haritası, en aktif kullanıcılar, kaybedilme riski |
+| Mobil Uygulama | Uygulamayı açan kullanıcılar (`users.mobile`), sürüm ve platform dağılımı, mobilde çözülen test/oyun (`client: 'mobile'`, yalnızca sayım sorgusu), GitHub'dan APK indirmeleri, CSV |
 | Kullanıcılar | Arama, rol/durum/plan/kademe/aktivite filtreleri, sıralama, sayfalama, CSV |
 | Kullanıcı detayı | Profil, test/oyun/ödeme/geçmiş sekmeleri, derse göre başarı, abonelik yönetimi (plan, uzatma, deneme, iptal), rol, öğretmen onayı, askıya alma, yönetici notu |
 | Okullar ve Sınıflar | Öğretmen okullarına göre gruplama, öğretmen onayı, sınıflar ve üye sayıları, sınıf üyeleri |

@@ -16,6 +16,7 @@ export const routes: Routes = [
       { path: 'aktivite', title: 'Aktivite', loadComponent: () => import('./pages/activity/activity').then((m) => m.Activity) },
       { path: 'okullar/:key', title: 'Okul', loadComponent: () => import('./pages/school-detail/school-detail').then((m) => m.SchoolDetail) },
       { path: 'siniflar/:id', title: 'Sınıf', loadComponent: () => import('./pages/class-detail/class-detail').then((m) => m.ClassDetail) },
+      { path: 'mobil', title: 'Mobil Uygulama', loadComponent: () => import('./pages/mobile/mobile').then((m) => m.Mobile) },
       { path: 'duello', title: 'Düello', loadComponent: () => import('./pages/duels/duels').then((m) => m.Duels) },
       { path: 'icerik', title: 'İçerik Performansı', loadComponent: () => import('./pages/content/content').then((m) => m.Content) },
       { path: 'buyume', title: 'Büyüme Analizi', loadComponent: () => import('./pages/growth/growth').then((m) => m.Growth) },

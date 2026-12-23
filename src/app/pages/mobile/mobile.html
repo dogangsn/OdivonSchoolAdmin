@@ -1,0 +1,158 @@
+<app-page-header title="Mobil Uygulama" subtitle="Uygulamayı kullananlar, sürümler, mobilde çözülen testler ve APK indirmeleri">
+  <button class="btn-ghost" (click)="refresh()" [disabled]="loading()">
+    <app-icon name="refresh" size="w-4 h-4" [class.animate-spin]="loading()" /> Yenile
+  </button>
+  <button class="btn-primary" (click)="exportCsv()" [disabled]="!rows().length"><app-icon name="download" size="w-4 h-4" /> CSV</button>
+</app-page-header>
+
+@if (data.users.at() && !users().length) {
+  <div class="card p-4 mb-5 text-sm text-slate-600 dark:text-slate-300">
+    Henüz kullanım kaydı yok. Kullanıcılar, ölçüm içeren uygulama sürümünü kurup giriş yaptıkça burada görünür; önceki sürümlerdeki kullanım geriye dönük sayılamaz.
+  </div>
+}
+
+<div class="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-5">
+  <app-kpi label="Mobil kullanıcı" [value]="users().length.toLocaleString('tr-TR')" icon="phone" tone="indigo"
+    [hint]="'Tüm üyeler içinde %' + share()" />
+  <app-kpi label="Son 7 günde aktif" [value]="active7().toLocaleString('tr-TR')" icon="pulse" tone="emerald"
+    [hint]="'Son 24 saat ' + activeToday() + ' · son 30 gün ' + active30()" />
+  <app-kpi label="Bildirimi açık" [value]="'%' + pushPct()" icon="bell" tone="amber" [hint]="pushOn() + ' kullanıcının telefonunda açık'" />
+  <app-kpi label="APK indirme" [value]="data.mobileReleases.error() ? '—' : downloads().toLocaleString('tr-TR')" icon="download" tone="sky"
+    [hint]="data.mobileReleases.error() ? 'GitHub verisi alınamadı' : latest() ? 'Son sürüm ' + latest()!.version + ' · ' + latest()!.downloads + ' indirme' : 'Tüm sürümler'" />
+</div>
+
+<div class="card p-6 mt-5">
+  <div class="flex flex-wrap items-start justify-between gap-3 mb-5">
+    <div>
+      <div class="card-title">Mobilde test ve oyun</div>
+      <div class="card-sub">Üyelerin uygulamada bitirdikleri · bugün dahil son {{ data.mobileDays() }} gün</div>
+    </div>
+    <div class="seg">
+      @for (r of ranges; track r) {
+        <button [class.on]="data.mobileDays() === r" [disabled]="data.mobileActivity.loading()" (click)="data.setMobileDays(r)">{{ r }} gün</button>
+      }
+    </div>
+  </div>
+  @if (data.mobileActivity.error()) {
+    <div class="text-sm text-rose-600 dark:text-rose-300">Mobil test ve oyun sayıları alınamadı. Bu sayım için gereken Firestore indeksi henüz yayında olmayabilir.</div>
+  } @else if (data.mobileActivity.loading()) {
+    <div class="skeleton h-40"></div>
+  } @else {
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+      <div>
+        <div class="flex items-baseline gap-2 mb-4">
+          <span class="text-2xl font-black text-slate-900 dark:text-white tabular-nums">{{ testTotal().toLocaleString('tr-TR') }}</span>
+          <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">test · tüm testler içinde %{{ testShare() }}</span>
+        </div>
+        <app-bar-chart [data]="tests()" [height]="140" color="#6366f1" />
+      </div>
+      <div>
+        <div class="flex items-baseline gap-2 mb-4">
+          <span class="text-2xl font-black text-slate-900 dark:text-white tabular-nums">{{ gameTotal().toLocaleString('tr-TR') }}</span>
+          <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">oyun · tüm oyunlar içinde %{{ gameShare() }}</span>
+        </div>
+        <app-bar-chart [data]="games()" [height]="140" color="#0ea5e9" />
+      </div>
+    </div>
+  }
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-5 mt-5">
+  <div class="card p-6 lg:col-span-2">
+    <div class="card-title">Yeni mobil kullanıcılar</div>
+    <div class="card-sub mb-6">Uygulamayı ilk kez açanlar · son 30 gün · {{ newTotal() }} kişi</div>
+    <app-line-chart [data]="newDaily()" color="#10b981" />
+  </div>
+  <div class="card p-6">
+    <div class="card-title">Platform</div>
+    <div class="card-sub mb-5">Son kullanılan cihaz</div>
+    <app-donut [segments]="byPlatform()" caption="Kullanıcı" />
+  </div>
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-5 mt-5">
+  <div class="card p-6">
+    <div class="card-title">Kullanılan sürümler</div>
+    <div class="card-sub mb-5">
+      @if (latest(); as l) { {{ onLatest() }} / {{ users().length }} kullanıcı güncel ({{ l.version }}) } @else { Kullanıcı sayısı }
+    </div>
+    <app-hbars [data]="byVersion()" color="#6366f1" />
+  </div>
+  <div class="card p-6">
+    <div class="card-title">Sınıfa göre</div>
+    <div class="card-sub mb-5">Mobil kullanıcı sayısı</div>
+    <app-hbars [data]="byGrade()" color="#0ea5e9" />
+  </div>
+  <div class="card p-6">
+    <div class="card-title">Son APK sürümleri</div>
+    <div class="card-sub mb-5">GitHub indirme sayıları</div>
+    <ul class="space-y-3 text-xs">
+      @for (r of releases().slice(0, 7); track r.build) {
+        <li class="flex items-center gap-3">
+          <a [href]="r.url" target="_blank" rel="noopener" class="font-bold text-slate-900 dark:text-white hover:underline">{{ r.version }} <span class="font-medium text-slate-400">({{ r.build }})</span></a>
+          <span class="text-slate-500 dark:text-slate-400">{{ ago(r.publishedAt) }}</span>
+          <span class="ml-auto font-black text-slate-900 dark:text-white tabular-nums">{{ r.downloads }}</span>
+        </li>
+      } @empty {
+        <li class="text-slate-400 py-4 text-center">{{ data.mobileReleases.loading() ? 'Yükleniyor…' : 'Veri yok' }}</li>
+      }
+    </ul>
+  </div>
+</div>
+
+<div class="card mt-5 overflow-hidden">
+  <div class="p-4 flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800">
+    <div>
+      <div class="card-title">Mobil kullanıcılar</div>
+      <div class="card-sub">{{ rows().length }} kişi · son açılışa göre</div>
+    </div>
+    <div class="flex flex-wrap items-center gap-2">
+      <div class="seg">
+        <button [class.on]="scope() === 'all'" (click)="scope.set('all')">Tümü</button>
+        <button [class.on]="scope() === 'week'" (click)="scope.set('week')">Son 7 gün</button>
+        <button [class.on]="scope() === 'old'" (click)="scope.set('old')">Eski sürüm</button>
+        <button [class.on]="scope() === 'lost'" (click)="scope.set('lost')">14+ gün yok</button>
+      </div>
+      <input class="input !w-56 !py-2" placeholder="Ad, e-posta, okul ara" aria-label="Mobil kullanıcı ara" [value]="search()" (input)="search.set($any($event.target).value)" />
+    </div>
+  </div>
+  <div class="overflow-x-auto custom-scroll">
+    <table class="data">
+      <thead>
+        <tr><th>Kullanıcı</th><th>Platform</th><th>Sürüm</th><th>Bildirim</th><th>İlk açılış</th><th>Son açılış</th></tr>
+      </thead>
+      <tbody>
+        @if (data.users.loading() && !data.users.at()) {
+          @for (i of [1, 2, 3, 4]; track i) {
+            <tr><td colspan="6"><div class="skeleton h-8"></div></td></tr>
+          }
+        }
+        @for (u of rows().slice(0, pageSize); track u.uid) {
+          <tr>
+            <td>
+              <a [routerLink]="['/kullanicilar', u.uid]" class="flex items-center gap-3 min-w-[200px]">
+                <app-avatar [name]="u.displayName" [size]="34" />
+                <div class="min-w-0">
+                  <div class="font-bold text-slate-900 dark:text-white truncate">{{ u.displayName }}</div>
+                  <div class="text-xs text-slate-500 truncate">{{ gradeOf(u) }}</div>
+                </div>
+              </a>
+            </td>
+            <td class="text-sm">{{ platforms[u.mobile.platform] }}</td>
+            <td><app-badge [tone]="isOld(u) ? 'amber' : 'emerald'">{{ u.mobile.version }}{{ isOld(u) ? ' · eski' : '' }}</app-badge></td>
+            <td><app-badge [tone]="u.mobile.push ? 'emerald' : 'slate'">{{ u.mobile.push ? 'Açık' : 'Kapalı' }}</app-badge></td>
+            <td class="text-xs whitespace-nowrap text-slate-500">{{ fmtDateTime(u.mobile.firstAt) }}</td>
+            <td class="text-xs whitespace-nowrap text-slate-500">{{ ago(u.mobile.lastAt) }}</td>
+          </tr>
+        } @empty {
+          @if (!data.users.loading()) {
+            <tr><td colspan="6"><app-empty icon="phone" title="Mobil kullanıcı yok" text="Filtreye uyan ya da uygulamayı ölçümlü sürümle açan kullanıcı bulunamadı." /></td></tr>
+          }
+        }
+      </tbody>
+    </table>
+  </div>
+  @if (rows().length > pageSize) {
+    <div class="p-3 text-xs text-slate-500 text-center border-t border-slate-100 dark:border-slate-800">İlk {{ pageSize }} kullanıcı gösteriliyor; tamamı CSV'de.</div>
+  }
+</div>

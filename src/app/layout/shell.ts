@@ -64,6 +64,7 @@ export class Shell {
         { path: '/bildirimler', label: 'Bildirimler', icon: 'bell' },
         { path: '/aktivite', label: 'Aktivite ve Kullanım', icon: 'pulse' },
         { path: '/buyume', label: 'Büyüme Analizi', icon: 'chart' },
+        { path: '/mobil', label: 'Mobil Uygulama', icon: 'phone' },
         { path: '/duello', label: 'Düello', icon: 'game' },
       ],
     },
